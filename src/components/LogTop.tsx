@@ -61,11 +61,11 @@ export function LogTitle({ name, place, detail }: { name: string; place?: string
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", height: "3.5rem" }}>
       <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5 }}>
-        <Typography variant="h3" component="h2" noWrap sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="h2" noWrap sx={{ flex: 1, minWidth: 0, fontSize: "1.25rem" }}>
           {name}
         </Typography>
         {place && (
-          <Typography variant="body2" sx={{ flexShrink: 0, fontWeight: 600 }}>
+          <Typography sx={{ flexShrink: 0, fontWeight: 700 }}>
             {place}
           </Typography>
         )}

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { emailedLink, lift, member, newEmail, PASSWORD, pastWorkout, routineRecord, run } from "./helpers.ts";
+import { emailedLink, lift, member, newEmail, PASSWORD, pastWorkout, routineRecord, run, settled } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 // Only the Android app has guests. This switches the same screens on in the browser.
@@ -101,6 +101,7 @@ test("creating an account takes the guest's workouts along", async ({ page, cont
 
   await button(page, "I confirmed my email").click({ timeout: 2_000 }).catch(() => undefined); // It may sign in by itself.
   await expect(heading(page, "Today")).toBeVisible();
+  await settled(page);
   await page.goto("/history");
   await expect(workouts(page)).toHaveCount(1);
   await expect(async () => {

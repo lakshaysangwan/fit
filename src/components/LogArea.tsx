@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import type { Theme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import type { WorkoutSet } from "@shared/schemas";
 import { lastLogged } from "@/lib/editing";
@@ -35,23 +36,45 @@ export function LogArea(props: Props) {
   const { target, justLogged, isLive } = log;
   const title = <PanelTitle log={log} />;
   return (
-    <Box component="section" aria-label="Log" sx={panel}>
-      <Announcement>{justLogged ?? ""}</Announcement>
-      {isLive ? (
-        <LogTop news={log.news} settings={settings} isSwapped={isBare || isSideBySide}>
-          {title}
-        </LogTop>
-      ) : (
-        title
-      )}
-      {target ? <CurrentSet {...props} /> : isLive && <NothingLeft {...props} />}
-      {!isCompact && <WideLastTime log={log} />}
-    </Box>
+    <>
+      <Box aria-hidden sx={fade} />
+      <Box component="section" aria-label="Log" sx={panel}>
+        <Announcement>{justLogged ?? ""}</Announcement>
+        {isLive ? (
+          <LogTop news={log.news} settings={settings} isSwapped={isBare || isSideBySide}>
+            {title}
+          </LogTop>
+        ) : (
+          title
+        )}
+        {target ? <CurrentSet {...props} /> : isLive && <NothingLeft {...props} />}
+        {!isCompact && <WideLastTime log={log} />}
+      </Box>
+    </>
   );
 }
 
-const panel = {
+/** The list fades out above the panel, so that no line of text is cut in half. */
+const fade = {
   position: "relative",
+  height: 0,
+  zIndex: 2,
+  pointerEvents: "none",
+  "&::before": {
+    content: '""',
+    position: "absolute",
+    inset: "auto 0 -1px",
+    height: 56,
+    background: (theme: Theme) => `linear-gradient(to bottom, transparent, ${theme.vars!.palette.background.default} 60%)`,
+  },
+  [SIDE_BY_SIDE]: { display: "none" },
+};
+
+const panel = {
+  // Quiet controls need a shade of their own on this colour.
+  "--mui-palette-surface-control": (theme: Theme) => theme.vars!.palette.surface.panelControl,
+  position: "relative",
+  zIndex: 2,
   flexShrink: 1,
   minHeight: 0,
   overflowY: "auto",
@@ -59,13 +82,16 @@ const panel = {
   pt: 1.5,
   pb: "max(16px, env(safe-area-inset-bottom))",
   borderRadius: "28px 28px 0 0",
-  bgcolor: "surface.sheet",
-  boxShadow: "0 -4px 24px rgb(0 0 0 / 0.10)",
+  border: 1,
+  borderBottom: 0,
+  borderColor: "surface.outlineStrong",
+  bgcolor: "surface.panel",
+  boxShadow: "0 -6px 24px rgb(0 0 0 / 0.22)",
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
   alignContent: "start",
   gap: 1,
-  [SIDE_BY_SIDE]: { flexShrink: 0, width: { xs: "50%", [WIDE]: PANEL_WIDTH }, maxHeight: "calc(100% - 16px)", alignSelf: "flex-start", m: 1, mr: 2, pb: 2, borderRadius: 7, boxShadow: "none" },
+  [SIDE_BY_SIDE]: { flexShrink: 0, width: { xs: "50%", [WIDE]: PANEL_WIDTH }, maxHeight: "calc(100% - 16px)", alignSelf: "flex-start", m: 1, mr: 2, pb: 2, border: 1, borderColor: "surface.outlineStrong", borderRadius: 7, boxShadow: "none" },
 };
 
 function PanelTitle({ log: { target, entry, values, mode, lastTime, shown, isLive } }: { log: WorkoutLog }) {

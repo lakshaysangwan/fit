@@ -82,7 +82,7 @@ export function LogPanel(props: Props) {
     >
       {onMode && !isBare && <RunModeSwitch exercise={exercise} mode={mode} onChange={onMode} />}
       <SetFields key={setKey + mode} {...props} stopwatch={stopwatch} isCompact={isCompact} onChange={onEdit} />
-      {!isBare && <Box sx={{ my: -0.5 }}><SetExtras {...props} onChange={onEdit} /></Box>}
+      {!isBare && <SetExtras {...props} onChange={onEdit} />}
       <Box sx={alwaysInView}>
         <LogButtons {...props} missing={missing} isTiming={stopwatch.elapsedS !== null} />
       </Box>
@@ -96,8 +96,8 @@ const alwaysInView = {
   bottom: 0,
   zIndex: 1,
   display: "grid",
-  bgcolor: "surface.sheet",
-  boxShadow: (theme: Theme) => `0 max(16px, env(safe-area-inset-bottom)) 0 ${theme.vars!.palette.surface.sheet}`,
+  bgcolor: "surface.panel",
+  boxShadow: (theme: Theme) => `0 max(16px, env(safe-area-inset-bottom)) 0 ${theme.vars!.palette.surface.panel}`,
 };
 
 /** Side by side, or below each other when the text is large. */

@@ -111,6 +111,7 @@ export function FieldBox({ caption, children, steppers }: { caption: ReactNode; 
         containerType: "inline-size",
         borderRadius: 3,
         overflow: "hidden",
+        bgcolor: "background.paper",
         border: 1,
         borderColor: "surface.outlineStrong",
         ...whileEditing,

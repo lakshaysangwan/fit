@@ -21,8 +21,8 @@ export function RestTimer({ rest }: { rest: Rest }) {
         pr: 0.5,
         borderRadius: 3,
         overflow: "hidden",
-        bgcolor: isOver ? "primary.main" : "surface.control",
-        color: isOver ? "primary.contrastText" : "text.primary",
+        bgcolor: isOver ? "primary.main" : "tonal.main",
+        color: isOver ? "primary.contrastText" : "tonal.contrastText",
         transition: "background-color 200ms",
       }}
     >
@@ -53,5 +53,5 @@ export function RestTimer({ rest }: { rest: Rest }) {
 
 /** The row fills up as the rest goes by, which can be seen from further away than the numbers. */
 function Elapsed({ part }: { part: number }) {
-  return <Box aria-hidden sx={{ position: "absolute", inset: 0, transformOrigin: "left", transform: `scaleX(${part})`, bgcolor: "action.selected", transition: "transform 1s linear" }} />;
+  return <Box aria-hidden sx={{ position: "absolute", inset: 0, transformOrigin: "left", transform: `scaleX(${part})`, bgcolor: "tonal.dark", transition: "transform 1s linear" }} />;
 }

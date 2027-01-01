@@ -14,6 +14,10 @@ interface HeroColors {
 interface SurfaceColors {
   nav: string;
   sheet: string;
+  /** The log panel of a workout. It stays on top of the cards, so it must not look like one of them. */
+  panel: string;
+  /** What `control` is inside that panel. */
+  panelControl: string;
   /** Steppers and other quiet controls. Only inside a card or sheet: on the page itself it would not show. */
   control: string;
   /** Edges that must be seen, such as input borders and the rings of sets still to do. */
@@ -101,7 +105,7 @@ export const theme = createTheme({
         record: { main: "#FFC53D", dark: "#F0B429", light: "#FFD771", contrastText: "#2B1E00", soft: "#FFEFC2", onSoft: "#5C4300", text: "#805B00" },
         error: { main: "#B3261E" },
         background: { default: "#F6F8F9", paper: "#FFFFFF" },
-        surface: { nav: "#FFFFFF", sheet: "#FFFFFF", control: "#EDF2F2", outlineStrong: "#738681" },
+        surface: { nav: "#FFFFFF", sheet: "#FFFFFF", panel: "#E8EDEE", panelControl: "#DAE3E3", control: "#EDF2F2", outlineStrong: "#738681" },
         chart: { line: "#007A55" },
         text: { primary: "#122622", secondary: "#536661" },
         divider: "#DEE6E4",
@@ -116,7 +120,7 @@ export const theme = createTheme({
         record: { main: "#FFC53D", dark: "#F0B429", light: "#FFD771", contrastText: "#2B1E00", soft: "#3B2E08", onSoft: "#FFD771", text: "#FFC53D" },
         error: { main: "#FFB4AB" },
         background: { default: "#0E1515", paper: "#182120" },
-        surface: { nav: "#131C1B", sheet: "#1D2927", control: "#2A3735", outlineStrong: "#849792" },
+        surface: { nav: "#131C1B", sheet: "#1D2927", panel: "#243230", panelControl: "#35443F", control: "#2A3735", outlineStrong: "#849792" },
         chart: { line: "#4BD29D" },
         text: { primary: "#F1F8F6", secondary: "#ADC0BA" },
         divider: "#30403D",
