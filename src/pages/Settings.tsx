@@ -1,4 +1,3 @@
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -8,17 +7,19 @@ import DialogTitle from "@mui/material/DialogTitle";
 import { useColorScheme } from "@mui/material/styles";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { GuestAccount } from "@/components/GuestAccount";
 import { Group } from "@/components/Group";
 import { useInstallHelp } from "@/lib/install";
 import { Page, Section } from "@/components/Page";
+import { Row } from "@/components/SettingsRow";
 import { PasswordField } from "@/components/PasswordField";
 import { useSyncText } from "@/components/SyncStatus";
 import { api, ApiError } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
+import { isGuest } from "@/lib/guest";
 import { useSheet } from "@/lib/hooks";
 import { useNotify } from "@/lib/notify";
 import { useSession } from "@/lib/session";
@@ -47,7 +48,7 @@ const THEME_CHOICES: Option<ThemeMode>[] = [
 ];
 
 export function Settings() {
-  const { settings, change } = useStore();
+  const { user, settings, change } = useStore();
   const { mode, setMode } = useColorScheme();
   const set = (part: Partial<SettingsData>) => void change("settings", SETTINGS_ID, () => ({ ...settings, ...part }));
   return (
@@ -66,27 +67,8 @@ export function Settings() {
       </Section>
       <DataSection />
       <InstallSection />
-      <AccountSection />
+      {isGuest(user) ? <GuestAccount /> : <AccountSection />}
     </Page>
-  );
-}
-
-/** One line of a section: what it is on the left, what to do with it on the right, or below when there is no room. */
-function Row({ label, labelId, hint, children }: { label: string; labelId?: string; hint?: string; children?: ReactNode }) {
-  return (
-    <Box component="li" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 1, px: 2, py: 1.5, minHeight: 72 }}>
-      <Box sx={{ flex: "999 1 7.5rem", minWidth: 0 }}>
-        <Typography id={labelId} variant="h3" component="p" sx={{ overflowWrap: "anywhere" }}>
-          {label}
-        </Typography>
-        {hint && (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {hint}
-          </Typography>
-        )}
-      </Box>
-      {children}
-    </Box>
   );
 }
 
@@ -135,9 +117,11 @@ function DataSection() {
     <Section title="Your data">
       <Group>
         <Row label="Sync" hint={useSyncText()}>
-          <Button variant="contained" color="tonal" onClick={sync.now}>
-            Sync now
-          </Button>
+          {sync.status !== "local" && (
+            <Button variant="contained" color="tonal" onClick={sync.now}>
+              Sync now
+            </Button>
+          )}
         </Row>
         <Row label="Download as a spreadsheet" hint={`${workouts(finished.length)}, as a CSV file.`}>
           <Button variant="contained" color="tonal" disabled={finished.length === 0} onClick={download}>

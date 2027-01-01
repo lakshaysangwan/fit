@@ -14,6 +14,8 @@ export interface LocalRecord<K extends RecordKind = RecordKind> {
 const CURSOR_KEY = "cursor";
 /** Set once everything in the account has been downloaded. The cursor cannot tell: in an empty account it stays 0. */
 const PULLED_KEY = "pulled";
+/** Followed by the number of a batch of guest data that was added to this account. */
+const GUEST_BATCH_KEY = "guest-";
 
 /** Everything on this device, in a database of its own per person. The screens read only from here. */
 export class FitDb extends Dexie {
@@ -44,6 +46,14 @@ export class FitDb extends Dexie {
 
   async setPulled(): Promise<void> {
     await this.meta.put({ key: PULLED_KEY, value: 1 });
+  }
+
+  async hasGuestBatch(batch: number): Promise<boolean> {
+    return (await this.meta.get(GUEST_BATCH_KEY + batch)) !== undefined;
+  }
+
+  async addGuestBatch(batch: number): Promise<void> {
+    await this.meta.put({ key: GUEST_BATCH_KEY + batch, value: batch });
   }
 
   /** Applies `change` to the stored version in one transaction, so quick taps never overwrite each other. */

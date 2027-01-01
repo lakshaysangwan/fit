@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@shared/schemas";
 import { api } from "./api";
+import { canBeGuest, GUEST, guestSignedIn, readGuest, startGuest } from "./guest";
 
 /** Remembered so the app opens straight away, and offline. The server still checks the cookie on every request. */
 const USER_KEY = "fit.user";
@@ -27,12 +28,21 @@ function readStored<T>(storage: Storage, key: string, mustHave: keyof T): T | nu
   }
 }
 
+/** Who used the app last. Somebody whose session ended is not remembered here, and never turns into a guest. */
+function rememberedUser(): User | undefined {
+  const member = readStored<User>(localStorage, USER_KEY, "id");
+  if (member) return member;
+  return canBeGuest() && readGuest()?.state === "active" ? GUEST : undefined;
+}
+
 interface SessionValue {
   /** Undefined until the first check is done. */
   user: User | null | undefined;
   signOutReason: SignOutReason | null;
   unconfirmed: Unconfirmed | null;
   signedIn(user: User): void;
+  /** Opens the app without an account. Everything stays on this device. */
+  continueAsGuest(): void;
   /** `true` means the server ended the session. */
   signedOut(reason?: SignOutReason | true): void;
   waitForLink(unconfirmed: Unconfirmed): void;
@@ -41,16 +51,22 @@ interface SessionValue {
 const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null | undefined>(() => readStored<User>(localStorage, USER_KEY, "id") ?? undefined);
+  const [user, setUser] = useState<User | null | undefined>(rememberedUser);
   const [signOutReason, setSignOutReason] = useState<SignOutReason | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(() => readStored<Unconfirmed>(sessionStorage, UNCONFIRMED_KEY, "email"));
 
   const signedIn = useCallback((next: User) => {
     localStorage.setItem(USER_KEY, JSON.stringify(next));
+    guestSignedIn();
     sessionStorage.removeItem(UNCONFIRMED_KEY);
     setUnconfirmed(null);
     setSignOutReason(null);
     setUser(next);
+  }, []);
+  const continueAsGuest = useCallback(() => {
+    startGuest();
+    setSignOutReason(null);
+    setUser(GUEST);
   }, []);
   const signedOut = useCallback((reason?: SignOutReason | true) => {
     localStorage.removeItem(USER_KEY);
@@ -77,8 +93,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [user, signedIn, signedOut]);
 
   const value = useMemo(
-    () => ({ user, signOutReason, unconfirmed, signedIn, signedOut, waitForLink }),
-    [user, signOutReason, unconfirmed, signedIn, signedOut, waitForLink],
+    () => ({ user, signOutReason, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink }),
+    [user, signOutReason, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

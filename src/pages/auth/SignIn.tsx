@@ -5,6 +5,7 @@ import TextField from "@mui/material/TextField";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema, signupSchema, type User } from "@shared/schemas";
+import { GuestNotice, GuestStart } from "@/components/GuestStart";
 import { PasswordField } from "@/components/PasswordField";
 import { api, ApiError } from "@/lib/api";
 import { useSession, type SignOutReason } from "@/lib/session";
@@ -79,12 +80,14 @@ export function Login() {
   return (
     <AuthPage title="Sign in" intro="Open your training plan and workout log.">
       {why && <Alert severity={why.severity}>{why.text}</Alert>}
+      <GuestNotice />
       <SignInForm />
       <Otherwise question="New here?">
         <Button component={Link} to="/signup">
           Create an account
         </Button>
       </Otherwise>
+      <GuestStart />
     </AuthPage>
   );
 }
@@ -122,6 +125,7 @@ export function Signup() {
   const isTaken = takenEmail !== undefined && takenEmail === values.email;
   return (
     <AuthPage title="Create your account" intro="Your workouts are private to you, and on every device you sign in to.">
+      <GuestNotice />
       <Form form={form} message={message}>
         <EmailField {...field("email")} />
         <PasswordField label="Password" autoComplete="new-password" hint={PASSWORD_HINT} {...field("password")} />
@@ -159,6 +163,7 @@ export function Signup() {
           </Button>
         </Otherwise>
       )}
+      <GuestStart />
     </AuthPage>
   );
 }

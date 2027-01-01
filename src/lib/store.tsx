@@ -5,6 +5,7 @@ import { SETTINGS_ID, type Exercise, type RecordData, type RecordKind, type Rout
 import library from "@/data/exercise-library.json";
 import { api } from "./api";
 import { FitDb } from "./db";
+import { isGuest } from "./guest";
 import { useSession } from "./session";
 import { syncOnce, type SyncResult } from "./sync";
 import { newestFirst, type Saved } from "./training";
@@ -19,7 +20,8 @@ const UNKNOWN_EXERCISE: Exercise = { name: "Unknown exercise", metric: "weight_r
 
 const defaultSettings = (): Settings => ({ ...unitsForLocale(navigator.language), restS: DEFAULT_REST_S });
 
-export type SyncStatus = SyncResult | "syncing";
+/** "local" is for a guest: there is no account to send anything to. */
+export type SyncStatus = SyncResult | "syncing" | "local";
 
 interface Store {
   user: User;
@@ -46,14 +48,15 @@ interface Store {
 const StoreContext = createContext<Store | null>(null);
 
 /** Syncs soon after a change, when the connection or the app comes back, and every minute while changes wait. */
-function useSync(db: FitDb) {
+function useSync(db: FitDb, isLocal: boolean) {
   const { signedOut } = useSession();
-  const [status, setStatus] = useState<SyncStatus>("syncing");
+  const [status, setStatus] = useState<SyncStatus>(isLocal ? "local" : "syncing");
   const running = useRef(false);
   const again = useRef(false);
   const timer = useRef<number>(undefined);
 
   const run = useCallback(async () => {
+    if (isLocal) return;
     if (running.current) {
       again.current = true;
       return;
@@ -68,7 +71,7 @@ function useSync(db: FitDb) {
     running.current = false;
     if (result === "signed_out") signedOut(true);
     else setStatus(result);
-  }, [db, signedOut]);
+  }, [db, isLocal, signedOut]);
 
   const soon = useCallback(
     (delay = SYNC_DELAY_MS) => {
@@ -79,6 +82,7 @@ function useSync(db: FitDb) {
   );
 
   useEffect(() => {
+    if (isLocal) return;
     soon(0);
     const onVisible = () => void (document.visibilityState === "visible" && run());
     const onOnline = () => void run();
@@ -91,7 +95,7 @@ function useSync(db: FitDb) {
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [db, run, soon]);
+  }, [db, isLocal, run, soon]);
 
   return { status, run, soon };
 }
@@ -112,11 +116,12 @@ interface ProviderProps {
 export function StoreProvider({ user, fallback, firstDownload, children }: ProviderProps) {
   const db = useMemo(() => new FitDb(user.id), [user.id]);
   useEffect(() => () => db.close(), [db]);
-  const sync = useSync(db);
+  const isLocal = isGuest(user);
+  const sync = useSync(db, isLocal);
   const hasPulled = useLiveQuery(() => db.hasPulled(), [db]);
 
   if (hasPulled === undefined) return fallback;
-  if (!hasPulled) return firstDownload({ failed: sync.status === "offline" || sync.status === "failed", onRetry: () => void sync.run() });
+  if (!hasPulled && !isLocal) return firstDownload({ failed: sync.status === "offline" || sync.status === "failed", onRetry: () => void sync.run() });
   return (
     <LoadedStore user={user} db={db} sync={sync} fallback={fallback}>
       {children}
@@ -164,7 +169,7 @@ function LoadedStore({ user, db, sync: { status, run, soon }, fallback, children
       plan: plans.find((p) => p.id === PLAN_ID) ?? null,
       overrides,
       change,
-      sync: { status, unsynced, now: () => void run() },
+      sync: { status, unsynced: status === "local" ? 0 : unsynced, now: () => void run() },
     };
   }, [user, db, workouts, routines, custom, settings, plans, overrides, catalog, change, status, unsynced, run]);
 

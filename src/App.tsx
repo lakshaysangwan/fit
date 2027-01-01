@@ -6,6 +6,8 @@ import { createBrowserRouter, Navigate, Outlet, useRouteError } from "react-rout
 import { RouterProvider } from "react-router/dom";
 import { AppShell } from "./components/AppShell";
 import { FirstDownload } from "./components/FirstDownload";
+import { GuestTransfer } from "./components/GuestTransfer";
+import { isGuest } from "./lib/guest";
 import { useSession } from "./lib/session";
 import { StoreProvider } from "./lib/store";
 import { CheckEmail } from "./pages/auth/CheckEmail";
@@ -38,14 +40,17 @@ function SignedIn() {
   if (user === null) return <Navigate to="/login" replace />;
   return (
     <StoreProvider key={user.id} user={user} fallback={<Splash />} firstDownload={(state) => <FirstDownload {...state} />}>
-      <AppShell />
+      <GuestTransfer fallback={<Splash />}>
+        <AppShell />
+      </GuestTransfer>
     </StoreProvider>
   );
 }
 
+/** A guest can come here too, to get an account. */
 function SignedOut() {
   const { user } = useSession();
-  return user ? <Navigate to="/" replace /> : <Outlet />;
+  return user && !isGuest(user) ? <Navigate to="/" replace /> : <Outlet />;
 }
 
 function Crash() {
