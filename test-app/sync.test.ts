@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, OfflineError, type api } from "@/lib/api";
 import { FitDb } from "@/lib/db";
 import { syncOnce } from "@/lib/sync";
@@ -145,10 +145,50 @@ describe("sync", () => {
 
   it("fetches a long history page by page, and sends big backlogs in batches", async () => {
     for (let i = 0; i < 120; i++) await save(phone, `w${i}`, `w${i}`);
-    await syncOnce(phone, server.api);
+    const pause = vi.fn(() => Promise.resolve());
+    await syncOnce(phone, server.api, pause);
     expect(server.pushes).toBe(3);
-    await syncOnce(laptop, server.api);
+    await syncOnce(laptop, server.api, pause);
     expect(await names(laptop)).toHaveLength(120);
+  });
+
+  it("slows down after 20 requests, so a restored backup stays within the server's limit", async () => {
+    for (let i = 0; i < 40; i++) await save(laptop, `w${i}`, `w${i}`);
+    const pause = vi.fn(() => Promise.resolve());
+    // One push and 20 pages of two.
+    await syncOnce(laptop, server.api, pause);
+    expect(pause).toHaveBeenCalledTimes(1);
+    pause.mockClear();
+    await save(laptop, "one more", "");
+    await syncOnce(laptop, server.api, pause);
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it("sends a batch that is too large in pieces", async () => {
+    await save(phone, "a", "");
+    await save(phone, "b", "");
+    const limited = ((method: string, path: string, body?: { records: SyncRecord[] }) => {
+      if ((body?.records.length ?? 0) > 1) throw new ApiError(413, "too_large", "Too large");
+      return server.api(method as "POST", path, body);
+    }) as typeof api;
+    expect(await syncOnce(phone, limited)).toBe("synced");
+    expect(server.rows.size).toBe(2);
+  });
+
+  it("remembers what went through when the connection breaks in a long push", async () => {
+    for (let i = 0; i < 120; i++) await save(phone, `w${i}`, `w${i}`);
+    server.duringPush = () => Promise.resolve(void (server.offline = server.pushes === 2));
+    expect(await syncOnce(phone, server.api)).toBe("offline");
+    expect(await phone.unsyncedCount()).toBe(20);
+  });
+
+  it("does not write again what comes back unchanged", async () => {
+    await save(phone, "a", "Push");
+    await save(laptop, "b", "Pull");
+    await syncOnce(laptop, server.api);
+    const put = vi.spyOn(phone.records, "put");
+    await syncOnce(phone, server.api);
+    expect(put.mock.calls.map(([record]) => record.id)).toEqual(["b"]);
   });
 
   it("applies rapid changes one after another", async () => {

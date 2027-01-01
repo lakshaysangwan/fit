@@ -21,7 +21,7 @@ Sign in online the first time. After that, log workouts offline and sync when yo
 - **Rest timer:** counts down after each set. The Android app also rings when the phone is locked.
 - **No account needed in the Android app:** guests keep their workouts on the phone only, and can move them into an account later.
 - **Offline first:** everything is saved on the device and syncs between devices later.
-- **Your data:** download it as CSV, or delete the account and everything in it.
+- **Your data:** back it up to a file and restore it, download it as CSV, or delete the account and everything in it.
 
 It works on phones, tablets and computers, in light and dark mode. Navigation uses tabs on phones and a rail on wider screens.
 

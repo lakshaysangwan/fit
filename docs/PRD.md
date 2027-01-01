@@ -29,6 +29,7 @@ One person who trains with weights and does cardio, on an Android phone or an iP
 | fix mistakes easily | I trust the log | Anything logged can be edited, including its date. A forgotten workout can be added later. Anything removed can be undone. |
 | keep it private | it is my health data | Accounts need a confirmed email. Nobody can see anyone else's data. An account can be deleted completely. |
 | take my data out | I am never locked in | One button downloads a CSV. |
+| keep a copy of everything and put it back | a lost phone or a wrong tap costs me nothing | One file holds all records. Restoring shows what is new first, adds only that, and never changes what is there. |
 
 Made for phones, tablets and computers, in light and dark mode. Navigation uses tabs on phones and a rail on wider screens.
 
@@ -50,6 +51,7 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 |---|---|
 | Installable web app, and the same screens packaged for Android | One codebase covers Android, iPhone and desktop. The Android app adds what a page cannot do, such as ringing while the phone is locked, and uses the same backend. |
 | The Android app works without an account, the website does not | A browser may clear its data at any time. In the app it stays until the app is uninstalled, and guests are told so before they start. |
+| A backup is a plain JSON file with the records as they sync | Older files stay readable by their format number, and the app and the website read the same ones. It is not encrypted: a forgotten password would make it useless. |
 | Android updates are downloaded from GitHub by hand | The app says when there is a newer version. Installing it by itself would need a permission that is too wide for a workout log. |
 | React, Hono, Drizzle and D1 on Cloudflare | One small stack for the whole app, and it fits the free plan. |
 | The device holds a full copy and the server syncs it | Screens are instant and work offline. |

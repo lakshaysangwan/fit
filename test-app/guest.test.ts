@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { additionsTo, FROM_GUEST } from "@/lib/additions";
 import { FitDb, type LocalRecord } from "@/lib/db";
-import { canBeGuest, copyGuestData, forgetGuest, GUEST, guestAdditions, guestSignedIn, guestSummary, isGuest, keepGuest, moveGuestData, readGuest, startGuest } from "@/lib/guest";
+import { canBeGuest, copyGuestData, forgetGuest, GUEST, guestSignedIn, guestSummary, isGuest, keepGuest, moveGuestData, readGuest, startGuest } from "@/lib/guest";
 import { PLAN_ID } from "@shared/plan";
 import { SETTINGS_ID, type Exercise, type Routine, type Settings, type Workout } from "@shared/schemas";
 
@@ -21,7 +22,7 @@ const exercise = (name: string): Exercise => ({ name, metric: "reps", muscle: ""
 const settings = (restS: number): Settings => ({ weightUnit: "kg", distanceUnit: "km", restS });
 const plan = (id: string) => ({ days: [[id], [], [], [], [], [], []] });
 
-const additions = (guest: LocalRecord[], account: LocalRecord[]) => guestAdditions(guest, account, 100);
+const additions = (guest: LocalRecord[], account: LocalRecord[]) => additionsTo(account, guest, 100, FROM_GUEST);
 const ids = (rows: LocalRecord[]) => rows.map((r) => r.id).toSorted();
 
 beforeEach(() => stored.clear());
@@ -127,7 +128,7 @@ describe("moving into an account", () => {
   });
 
   it("moves everything and leaves no guest behind", async () => {
-    expect(await guestSummary(account)).toEqual({ workouts: 1, routines: 0, isAccountEmpty: true, isNothingNew: false });
+    expect(await guestSummary(account)).toEqual({ contents: "1 workout", isAccountEmpty: true, isNothingNew: false });
     await moveGuestData(account);
     expect(await names(account)).toEqual(["Push"]);
     expect(await account.unsyncedCount()).toBe(1);

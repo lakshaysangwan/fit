@@ -145,7 +145,8 @@ const common = { id: recordId, updatedAt: z.int().min(0) };
 const live = <K extends RecordKind, S extends z.ZodType>(kind: K, data: S) =>
   z.object({ ...common, kind: z.literal(kind), deleted: z.literal(false), data });
 
-const liveRecord = z.discriminatedUnion("kind", [
+/** A record that is not deleted, with its data. Also what a backup file holds. */
+export const liveRecordSchema = z.discriminatedUnion("kind", [
   live("workout", workoutSchema),
   live("routine", routineSchema),
   live("exercise", exerciseSchema),
@@ -155,7 +156,7 @@ const liveRecord = z.discriminatedUnion("kind", [
 ]);
 const deletedRecord = z.object({ ...common, kind: z.enum(RECORD_KINDS), deleted: z.literal(true), data: z.null() });
 
-export const syncRecordSchema = z.union([liveRecord, deletedRecord]);
+export const syncRecordSchema = z.union([liveRecordSchema, deletedRecord]);
 export type SyncRecord = z.infer<typeof syncRecordSchema>;
 
 export const PUSH_MAX_RECORDS = 50;

@@ -13,7 +13,7 @@ async function startAsGuest(page: Page): Promise<void> {
   await page.goto("/login");
   await button(page, "Continue without an account").click();
   await expect(page.getByText(/If you uninstall Fit/)).toBeVisible();
-  await button(page, "Continue").click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(heading(page, "Today")).toBeVisible();
 }
 
@@ -166,7 +166,7 @@ test("a guest can look at signing in and go back, or delete everything", async (
   await button(page, "Delete everything").click();
   await expect(heading(page, "Sign in")).toBeVisible();
   await button(page, "Continue without an account").click();
-  await button(page, "Continue").click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(heading(page, "Today")).toBeVisible();
   await page.goto("/history");
   await expect(heading(page, "History")).toBeVisible();

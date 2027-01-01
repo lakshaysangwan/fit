@@ -9,33 +9,59 @@ const toSync = ({ id, kind, data, updatedAt }: LocalRecord) => ({ id, kind, data
 /** Marks records as saved, except any that changed again while the request was on its way. */
 async function markSaved(db: FitDb, sent: LocalRecord[]): Promise<void> {
   await db.transaction("rw", db.records, async () => {
-    for (const record of sent) {
-      const current = await db.records.get(record.id);
-      if (current?.updatedAt === record.updatedAt) await db.records.update(record.id, { dirty: 0 });
-    }
+    const current = await db.records.bulkGet(sent.map(({ id }) => id));
+    await db.records.bulkPut(current.flatMap((record, i) => (record?.updatedAt === sent[i]!.updatedAt ? [{ ...record, dirty: 0 }] : [])));
   });
 }
 
-/** Sends one batch. If the server refuses it, tries one by one so a single bad record cannot block the rest. */
-async function pushBatch(db: FitDb, api: typeof apiRequest, batch: LocalRecord[]): Promise<boolean> {
+/** The server takes 60 requests a minute. These leave room for another device of the same person. */
+const QUICK_REQUESTS = 20;
+const PAUSE_MS = 2_000;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Slows down once a sync turns out to be long, such as after restoring a backup of some years. */
+function paced(api: typeof apiRequest, pause: typeof sleep): typeof apiRequest {
+  let requests = 0;
+  return async (...request) => {
+    if (++requests > QUICK_REQUESTS) await pause(PAUSE_MS);
+    return api(...request);
+  };
+}
+
+/** Too much in one go, or something in it that the server does not take. Smaller pieces can still go through. */
+const isRefused = (err: unknown) => err instanceof ApiError && (err.status === 400 || err.status === 413);
+
+/** Sends one batch. If the server refuses it, tries one by one so a single bad record cannot block the rest. Adds what went through to `saved`. */
+async function pushBatch(api: typeof apiRequest, batch: LocalRecord[], saved: LocalRecord[]): Promise<boolean> {
   try {
     await api("POST", "/sync", { records: batch.map(toSync) });
-    await markSaved(db, batch);
+    saved.push(...batch);
     return true;
   } catch (err) {
-    if (!(err instanceof ApiError && err.status === 400)) throw err;
+    if (!isRefused(err)) throw err;
     if (batch.length === 1) return false;
     let allSaved = true;
-    for (const record of batch) allSaved = (await pushBatch(db, api, [record])) && allSaved;
+    for (const record of batch) allSaved = (await pushBatch(api, [record], saved)) && allSaved;
     return allSaved;
   }
 }
 
+/** Every note makes the screens read all workouts again. Sending something twice is harmless, so a long push makes few. */
+const NOTE_AFTER = 500;
+
 async function push(db: FitDb, api: typeof apiRequest): Promise<boolean> {
   const dirty = await db.records.where("dirty").equals(1).toArray();
+  const saved: LocalRecord[] = [];
+  const note = () => markSaved(db, saved.splice(0));
   let allSaved = true;
-  for (let i = 0; i < dirty.length; i += PUSH_MAX_RECORDS) {
-    allSaved = (await pushBatch(db, api, dirty.slice(i, i + PUSH_MAX_RECORDS))) && allSaved;
+  try {
+    for (let i = 0; i < dirty.length; i += PUSH_MAX_RECORDS) {
+      allSaved = (await pushBatch(api, dirty.slice(i, i + PUSH_MAX_RECORDS), saved)) && allSaved;
+      if (saved.length >= NOTE_AFTER) await note();
+    }
+  } finally {
+    // Also when the connection broke half-way: what the server has does not need to go again.
+    await note();
   }
   return allSaved;
 }
@@ -46,6 +72,8 @@ async function apply(db: FitDb, { records, cursor, hasMore }: PullResult): Promi
     for (const { id, kind, data, updatedAt } of records) {
       const local = await db.records.get(id);
       if (local?.dirty && local.updatedAt >= updatedAt) continue;
+      // What this device has just sent comes back. Writing it again would make the screens read everything again.
+      if (local?.updatedAt === updatedAt && JSON.stringify(local.data) === JSON.stringify(data)) continue;
       await db.records.put({ id, kind, data, updatedAt, dirty: 0 });
     }
     await db.setCursor(cursor);
@@ -63,10 +91,11 @@ async function pull(db: FitDb, api: typeof apiRequest): Promise<void> {
 }
 
 /** Sends this device's changes, then fetches everyone else's. Safe to repeat at any time. */
-export async function syncOnce(db: FitDb, api: typeof apiRequest): Promise<SyncResult> {
+export async function syncOnce(db: FitDb, api: typeof apiRequest, pause = sleep): Promise<SyncResult> {
+  const request = paced(api, pause);
   try {
-    const allSaved = await push(db, api);
-    await pull(db, api);
+    const allSaved = await push(db, request);
+    await pull(db, request);
     return allSaved ? "synced" : "failed";
   } catch (err) {
     if (!(err instanceof ApiError)) return "offline";
