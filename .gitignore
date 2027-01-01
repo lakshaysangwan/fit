@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+coverage
+.vitest
+.wrangler
+.dev.vars
+.env*.local
+playwright-report
+test-results
+*.log
+
+# Current pictures of the app, for looking at. Made again after every change.
+screenshots/

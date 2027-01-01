@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // This file is the PRODUCTION config. Local development overrides the vars in .dev.vars (see .dev.vars.example).
+  "name": "fit",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Needs the lakshaysangwan.dev zone to be in the same Cloudflare account as this Worker.
+  "routes": [{ "pattern": "fit.lakshaysangwan.dev", "custom_domain": true }],
+  "assets": {
+    // "none": /index.html is served as-is. The default redirects it to "/", and a service worker cannot precache a
+    // redirect, so the app would never work offline. "/" and deep links still get index.html via the SPA fallback.
+    "html_handling": "none",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    // Replace the id with the one printed by: npx wrangler d1 create fit
+    { "binding": "DB", "database_name": "fit", "database_id": "REPLACE_ME", "migrations_dir": "migrations" }
+  ],
+  // namespace_id is any whole number that is unique in the Cloudflare account.
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "7001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_EMAIL", "namespace_id": "7002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_SYNC", "namespace_id": "7003", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "APP_ORIGIN": "https://fit.lakshaysangwan.dev",
+    "EMAIL_FROM": "no-reply@lakshaysangwan.dev"
+  },
+  // Secrets, set with `npx wrangler secret put <NAME>`: RESEND_API_KEY (required), and SIGNUP_CODE to make the
+  // app invite-only.
+  "observability": { "enabled": true }
+}

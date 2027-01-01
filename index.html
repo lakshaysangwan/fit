@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- resizes-content: on Android the page shrinks above the keyboard, so the Log button is never hidden behind it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#E9ECE8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Fit" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="description" content="Log your workouts and watch your progress." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Fit</title>
+    <!-- background.default from src/theme.ts, shown until the app has loaded. -->
+    <style>
+      html { background: #e9ece8; color-scheme: light; }
+      html[data-theme="dark"] { background: #0a0d0b; color-scheme: dark; }
+    </style>
+    <!-- Before the first paint, so it has to block. A file of its own, because the security policy allows no inline scripts. -->
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

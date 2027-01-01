@@ -1,0 +1,60 @@
+import DownIcon from "@mui/icons-material/KeyboardArrowDownRounded";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Typography from "@mui/material/Typography";
+import { Link } from "react-router";
+import type { Workout } from "@shared/schemas";
+import { FinishWorkout, useCancelWorkout } from "@/components/FinishWorkout";
+import { RedirectIfMissing } from "@/components/RedirectIfMissing";
+import { WorkoutEditor } from "@/components/WorkoutEditor";
+import { useNow, useSheet, useTitle, useWakeLock } from "@/lib/hooks";
+import { useStore } from "@/lib/store";
+import { countDone, type Saved } from "@/lib/training";
+import { formatDuration } from "@/lib/units";
+
+export function WorkoutPage() {
+  const { active } = useStore();
+  return active ? <LiveWorkout workout={active} /> : <RedirectIfMissing isIt={(w) => w.finishedAt === null} to="/" />;
+}
+
+function LiveWorkout({ workout }: { workout: Saved<Workout> }) {
+  useTitle(workout.name);
+  useWakeLock();
+  const finish = useSheet("finish");
+  const cancel = useCancelWorkout(workout);
+  // With nothing logged there is nothing to lose, so there is nothing to ask.
+  const isEmpty = countDone(workout) === 0;
+  const leave = isEmpty ? () => void cancel() : finish.show;
+  return (
+    <>
+      <WorkoutEditor
+        workout={workout}
+        finishLabel={isEmpty ? "Cancel workout" : "Finish workout"}
+        onFinish={leave}
+        header={
+          <Box component="header" sx={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 0.5, width: "100%", maxWidth: 1120, mx: "auto", pl: 0.5, pr: 1, pt: 0.5 }}>
+            <IconButton component={Link} to="/" aria-label="Back to Today, the workout keeps running">
+              <DownIcon />
+            </IconButton>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="h2" component="h1" noWrap>
+                {workout.name}
+              </Typography>
+              <Elapsed since={workout.startedAt} />
+            </Box>
+            <Button color={isEmpty ? "inherit" : "primary"} onClick={leave} sx={{ px: 2 }}>
+              {isEmpty ? "Cancel" : "Finish"}
+            </Button>
+          </Box>
+        }
+      />
+      {!isEmpty && <FinishWorkout workout={workout} open={finish.open} onClose={finish.hide} />}
+    </>
+  );
+}
+
+function Elapsed({ since }: { since: number }) {
+  const now = useNow(1_000);
+  return <Typography sx={{ color: "text.secondary" }}>{formatDuration((now - since) / 1_000)}</Typography>;
+}
