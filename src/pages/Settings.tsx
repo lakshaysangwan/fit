@@ -7,12 +7,11 @@ import DialogTitle from "@mui/material/DialogTitle";
 import { useColorScheme } from "@mui/material/styles";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Typography from "@mui/material/Typography";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GuestAccount } from "@/components/GuestAccount";
-import { canGetApp, GetAppRow } from "@/components/GetApp";
+import { canGetApp, GetAppRow, NEWEST_APK } from "@/components/GetApp";
 import { Group } from "@/components/Group";
 import { useInstallHelp } from "@/lib/install";
 import { Page, Section } from "@/components/Page";
@@ -28,6 +27,7 @@ import { native } from "@/lib/native";
 import { useNotify } from "@/lib/notify";
 import { useSession } from "@/lib/session";
 import { useStore } from "@/lib/store";
+import { checkForUpdate, type CheckResult } from "@/lib/update";
 
 const WEIGHT_CHOICES: Option<SettingsData["weightUnit"]>[] = [
   { value: "kg", label: "kg" },
@@ -143,11 +143,41 @@ function DataSection() {
   );
 }
 
+const UPDATE_HINTS: Record<CheckResult, string> = {
+  newer: "A new version is available.",
+  newest: "You have the newest version.",
+  failed: "Could not check. Try again when you are online.",
+};
+
 /** Only in the Android app. The website is always the newest one. */
 function AppVersion() {
   const [version, setVersion] = useState<string>();
+  const [result, setResult] = useState<CheckResult>();
+  const [isBusy, setBusy] = useState(false);
   useEffect(() => void native?.version().then(setVersion, () => undefined), []);
-  return version ? <Typography sx={{ color: "text.secondary", textAlign: "center" }}>Fit {version}</Typography> : null;
+  if (!version || !checkForUpdate) return null;
+  const check = async () => {
+    setBusy(true);
+    setResult(await checkForUpdate!());
+    setBusy(false);
+  };
+  return (
+    <Section title="About">
+      <Group>
+        <Row label={`Fit ${version}`} hint={result && UPDATE_HINTS[result]}>
+          {result === "newer" ? (
+            <Button variant="contained" href={NEWEST_APK} target="_blank" rel="noopener">
+              Download
+            </Button>
+          ) : (
+            <Button variant="contained" color="tonal" loading={isBusy} onClick={() => void check()}>
+              Check for updates
+            </Button>
+          )}
+        </Row>
+      </Group>
+    </Section>
+  );
 }
 
 function InstallSection() {

@@ -9,6 +9,11 @@ export interface Update {
   dismiss?(): void;
 }
 
+/** What asking for a new version by hand found out. */
+export type CheckResult = "newer" | "newest" | "failed";
+/** Only in the Android app. The website finds its own new versions. */
+export const checkForUpdate = null as (() => Promise<CheckResult>) | null;
+
 const CHECK_EVERY_MS = 3_600_000;
 
 /** A new version that is ready, or null. vite.android.config.ts puts update.android.ts in the place of this file. */

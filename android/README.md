@@ -14,7 +14,7 @@ You can also choose **Continue without an account**. Those workouts stay only on
 
 Allow notifications when Fit asks at your first rest. The phone then rings when a rest is over, also when it is locked. Without them, the rest timer still works while Fit is on screen.
 
-Fit looks for a newer version on GitHub at most once a day and tells you when there is one. Installing it is up to you: open the new APK and it goes over the old one, with your data kept.
+Fit looks for a newer version on GitHub when you open it, at most once an hour, and tells you when there is one. You can also check in Settings. Installing it is up to you: open the new APK and it goes over the old one, with your data kept.
 
 ## How it works
 

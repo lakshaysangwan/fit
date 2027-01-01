@@ -37,10 +37,10 @@ describe("the latest release on GitHub", () => {
   ])("ignores %s", (_name, body) => expect(readRelease(body)).toBeNull());
 
   it("is looked up once a day, also after the clock was set back", () => {
-    const now = 10 * 86_400_000;
+    const now = 10 * 3_600_000;
     expect(isCheckDue(0, now)).toBe(true);
-    expect(isCheckDue(now - 86_399_999, now)).toBe(false);
-    expect(isCheckDue(now - 86_400_000, now)).toBe(true);
+    expect(isCheckDue(now - 3_599_999, now)).toBe(false);
+    expect(isCheckDue(now - 3_600_000, now)).toBe(true);
     expect(isCheckDue(now + 1, now)).toBe(true);
   });
   it("is offered until it is installed or closed, and the next one is offered again", () => {

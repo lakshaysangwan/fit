@@ -1,7 +1,8 @@
 import { isNewer, parseVersion } from "@shared/version";
 
 const RELEASE_PAGE = "https://github.com/lakshaysangwan/fit/releases/tag/";
-const CHECK_EVERY_MS = 86_400_000;
+/** GitHub answers 60 questions an hour from one address, which people on the same network may share. */
+const CHECK_EVERY_MS = 3_600_000;
 
 export interface Release {
   version: string;
@@ -25,7 +26,7 @@ export function readRelease(answer: unknown): Release | null {
   return hasApp ? { version: tag.replace(/^v/, ""), url: RELEASE_PAGE + tag } : null;
 }
 
-/** Once a day. A clock that was set back does not stop the checks. */
+/** At most once an hour. A clock that was set back does not stop the checks. */
 export const isCheckDue = (checkedAt: number, now: number) => now - checkedAt >= CHECK_EVERY_MS || checkedAt > now;
 
 /** The release to tell about, if there is one. */
