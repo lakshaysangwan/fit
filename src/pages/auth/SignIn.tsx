@@ -105,10 +105,13 @@ export function Signup() {
   const { waitForLink } = useSession();
   const navigate = useNavigate();
   const invite = useInviteCode();
+  const [takenEmail, setTakenEmail] = useState<string>();
   const { values, message, isBusy, form, field } = useForm(signupSchema, { email: useTypedEmail(), password: "", code: "" }, async ({ email, password, code }) => {
+    setTakenEmail(undefined);
     try {
       await api("POST", "/auth/signup", { email, password, code });
     } catch (error) {
+      if (error instanceof ApiError && error.code === "email_taken") return setTakenEmail(email);
       if (error instanceof ApiError && error.fields.code) invite.setNeeded(true);
       throw error;
     }
@@ -116,6 +119,7 @@ export function Signup() {
     await navigate(CHECK_EMAIL_PATH);
   });
   const code = field("code");
+  const isTaken = takenEmail !== undefined && takenEmail === values.email;
   return (
     <AuthPage title="Create your account" intro="Your workouts are private to you, and on every device you sign in to.">
       <Form form={form} message={message}>
@@ -132,15 +136,29 @@ export function Signup() {
             slotProps={{ htmlInput: { maxLength: 100, autoCapitalize: "none" } }}
           />
         )}
-        <Button type="submit" size="large" variant="contained" loading={isBusy}>
-          Create account
-        </Button>
+        {isTaken && <Alert severity="info">You already have an account with this email. Sign in instead.</Alert>}
+        {!isTaken && (
+          <Button type="submit" size="large" variant="contained" loading={isBusy}>
+            Create account
+          </Button>
+        )}
       </Form>
-      <Otherwise question="Already have an account?">
-        <Button component={Link} to="/login" state={{ email: values.email }}>
-          Sign in
-        </Button>
-      </Otherwise>
+      {isTaken ? (
+        <>
+          <Button size="large" variant="contained" component={Link} to="/login" state={{ email: values.email }}>
+            Sign in
+          </Button>
+          <Button component={Link} to="/forgot" state={{ email: values.email }}>
+            Forgot password?
+          </Button>
+        </>
+      ) : (
+        <Otherwise question="Already have an account?">
+          <Button component={Link} to="/login" state={{ email: values.email }}>
+            Sign in
+          </Button>
+        </Otherwise>
+      )}
     </AuthPage>
   );
 }

@@ -44,14 +44,34 @@ describe("sign up and email verification", () => {
     expect((await api("POST", "/auth/verify", { body: { token } })).status).toBe(400);
   });
 
-  it("answers the same for a taken address and tells only its owner", async () => {
+  it("refuses a confirmed address without an email, a link or any change to the account", async () => {
     const { email } = await member();
-    const again = await signup(email, "a different password");
-    const fresh = await signup(newEmail());
-    expect([again.status, again.body]).toEqual([fresh.status, fresh.body]);
-    await vi.waitFor(() => expect(inbox.some((m) => m.to === email && m.subject.includes("already have"))).toBe(true));
+    const count = (table: string) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<number>("n");
+    const before = [inbox.length, await count("email_tokens"), await env.DB.prepare("SELECT * FROM counters").all().then((r) => r.results)];
+    const again = await signup(` ${email.toUpperCase()} `, "a different password");
+    expect([again.status, again.body.code]).toEqual([409, "email_taken"]);
+    expect([inbox.length, await count("email_tokens"), await env.DB.prepare("SELECT * FROM counters").all().then((r) => r.results)]).toEqual(before);
     expect((await login(email)).status).toBe(200);
     expect((await login(email, "a different password")).status).toBe(401);
+  });
+
+  it("refuses a confirmed address also when the emails for the day have run out", async () => {
+    const { email } = await member();
+    await useUp("signupEmails:all", 20);
+    expect((await signup(email)).status).toBe(409);
+  });
+
+  it("asks for the invite code before telling whether an address is taken", async () => {
+    const { email } = await member();
+    expect((await signup(email, PASSWORD, "guess")).status).toBe(403);
+  });
+
+  it("slows down checking which addresses have an account", async () => {
+    const { email } = await member();
+    const statuses: number[] = [];
+    for (let i = 0; i < triesThatPass(5); i++) statuses.push((await signup(email)).status);
+    expect(statuses[0]).toBe(409);
+    expect(statuses).toContain(429);
   });
 
   it("lets the latest sign-up win while an address is unconfirmed", async () => {
@@ -90,8 +110,10 @@ describe("sign up and email verification", () => {
     await vi.waitFor(() => expect(inbox.filter((m) => m.to === email)).toHaveLength(3));
   });
 
-  it("does not let strangers fill an inbox by signing up with that address", async () => {
-    const { email } = await member();
+  it("does not let strangers fill an inbox by signing up with an unconfirmed address", async () => {
+    const email = newEmail();
+    await signup(email);
+    await tokenFor(email, "verify");
     const owner = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<string>("id");
     await useUp(`emailsPerAccount:${owner}`, 5);
     const before = inbox.length;

@@ -134,7 +134,7 @@ function Confirmed({ email, password, isMain }: { email: string; password: strin
   );
 }
 
-/** Happens when the address already had an account: signing up again does not change its password. */
+/** Happens when someone signed up with this address again before it was confirmed: the latest password counts. */
 function WrongPassword({ email }: { email: string }) {
   return (
     <>

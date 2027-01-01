@@ -117,11 +117,26 @@ test("signing up with an address that already has an account leads back in", asy
   await emailField(page).fill(email);
   await passwordField(page).fill(NEW_PASSWORD);
   await button(page, "Create account").click();
-  // The same answer as for a new address, so nobody learns who has an account.
-  await expect(heading(page, "Check your email")).toBeVisible();
-  await button(page, "I confirmed my email").click();
-  await expect(page.getByText("That password does not match.")).toBeVisible();
-  await page.getByRole("link", { name: "Sign in with my old password" }).click();
+  const taken = page.getByText("You already have an account with this email. Sign in instead.");
+  await expect(taken).toBeVisible();
+  await expect(heading(page, "Create your account")).toBeVisible();
+
+  // Another address is a new start.
+  await emailField(page).fill(newEmail());
+  await expect(taken).toBeHidden();
+  await emailField(page).fill(email);
+  await expect(taken).toBeVisible();
+
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(heading(page, "Forgot your password?")).toBeVisible();
+  await expect(emailField(page)).toHaveValue(email);
+  await page.goBack();
+
+  await emailField(page).fill(email);
+  await passwordField(page).fill(NEW_PASSWORD);
+  await button(page, "Create account").click();
+  await expect(taken).toBeVisible();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(heading(page, "Sign in")).toBeVisible();
   await expect(emailField(page)).toHaveValue(email);
   await passwordField(page).fill(PASSWORD);

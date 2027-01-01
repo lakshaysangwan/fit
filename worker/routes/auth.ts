@@ -14,6 +14,7 @@ import { issueToken, redeemToken } from "../lib/tokens";
 import type { AppEnv } from "../types";
 
 const BAD_LOGIN = "Email or password is incorrect";
+const EMAIL_TAKEN = "You already have an account with this email. Sign in instead.";
 const TOO_MANY_PASSWORDS = "Too many wrong passwords for this address. Wait an hour, or choose Forgot password to set a new one.";
 /** One answer for unknown, used and expired links alike. */
 const BAD_LINK = "This link has expired or was already used.";
@@ -21,7 +22,7 @@ const BAD_LINK = "This link has expired or was already used.";
 const UNVERIFIED_TTL_MS = 7 * 86_400_000;
 const HOUR_SECONDS = 3_600;
 
-/** Checked before looking for the account, so the answer is the same whether or not there is one. */
+/** For resends and resets this is checked before looking for the account, so the answer is the same whether or not there is one. */
 async function requireBudget(env: Env, budget: LimitName): Promise<void> {
   if (!sendsEmail(env) || !(await isSpent(getDb(env), budget))) return;
   console.warn(JSON.stringify({ event: "daily_limit_reached", budget }));
@@ -46,16 +47,26 @@ async function deleteExpired(db: Db): Promise<void> {
   ]);
 }
 
-/** Creates the account, or for one that was never confirmed replaces its password. One that is in use stays as it is. */
-async function claimEmail(db: Db, email: string, passwordHash: string): Promise<{ id: string; isInUse: boolean }> {
+async function isConfirmed(db: Db, email: string): Promise<boolean> {
+  const owner = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.email, email), isNotNull(users.emailVerifiedAt)))
+    .get();
+  return owner !== undefined;
+}
+
+/**
+ * Creates the account, or for one that was never confirmed replaces its password. Undefined when the address is in use,
+ * also when it was confirmed only a moment ago: that account stays as it is.
+ */
+async function claimEmail(db: Db, email: string, passwordHash: string): Promise<string | undefined> {
   const [claimed] = await db
     .insert(users)
     .values({ id: crypto.randomUUID(), email, passwordHash })
     .onConflictDoUpdate({ target: users.email, set: { passwordHash }, setWhere: isNull(users.emailVerifiedAt) })
     .returning({ id: users.id });
-  if (claimed) return { id: claimed.id, isInUse: false };
-  const owner = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).get();
-  return { id: owner?.id ?? "", isInUse: true };
+  return claimed?.id;
 }
 
 async function sendVerifyLink(c: Context<AppEnv>, db: Db, { id, email }: { id: string; email: string }): Promise<void> {
@@ -65,7 +76,10 @@ async function sendVerifyLink(c: Context<AppEnv>, db: Db, { id, email }: { id: s
 }
 
 export const authRoutes = new Hono<AppEnv>()
-  /** Always the same 202, whether or not the address has an account: the difference is only visible in the inbox. */
+  /**
+   * The one answer that tells whether an address has an account, so that nobody waits for an email they do not need. The
+   * limits above it slow down anyone who checks a list of addresses. Login, resend and forgot do not tell.
+   */
   .post("/signup", async (c) => {
     requireEmailSetup(c);
     await limitByIp(c, "signup");
@@ -76,10 +90,11 @@ export const authRoutes = new Hono<AppEnv>()
     }
     await limitByEmail(c, "signup", email);
     const db = getDb(c.env);
+    if (await isConfirmed(db, email)) throw apiError(409, EMAIL_TAKEN);
     await requireBudget(c.env, "signupEmails");
-    const { id, isInUse } = await claimEmail(db, email, await hashPassword(password));
-    if (!isInUse) await sendVerifyLink(c, db, { id, email });
-    else if (await mayEmail(c.env, id, "signupEmails")) sendLater(c, email, emails.alreadyRegistered(c.env.APP_ORIGIN));
+    const id = await claimEmail(db, email, await hashPassword(password));
+    if (!id) throw apiError(409, EMAIL_TAKEN);
+    await sendVerifyLink(c, db, { id, email });
     c.executionCtx.waitUntil(deleteExpired(db));
     return c.json({ ok: true }, 202);
   })

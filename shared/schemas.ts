@@ -28,6 +28,7 @@ export const ERROR_CODES = [
   "validation",
   "unauthenticated",
   "email_unverified",
+  "email_taken",
   "forbidden",
   "not_found",
   "too_large",

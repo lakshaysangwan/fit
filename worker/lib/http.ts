@@ -3,13 +3,14 @@ import { HTTPException } from "hono/http-exception";
 import type { z } from "zod";
 import type { ApiErrorBody, ErrorCode } from "@shared/schemas";
 
-type ErrorStatus = 400 | 401 | 403 | 404 | 413 | 429 | 500 | 503;
+type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503;
 
 const CODES: Record<ErrorStatus, ErrorCode> = {
   400: "validation",
   401: "unauthenticated",
   403: "forbidden",
   404: "not_found",
+  409: "email_taken",
   413: "too_large",
   429: "rate_limited",
   500: "internal",
