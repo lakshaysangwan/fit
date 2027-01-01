@@ -46,9 +46,10 @@ try {
 
 $report = & "$env:JAVA_HOME\bin\java.exe" -jar $signer verify --verbose --print-certs $out
 if ($LASTEXITCODE) { throw "Signature verification failed" }
-$line = $report | Select-String '^Signer #1 certificate SHA-256 digest: ([a-f0-9]{64})$'
-if (!$line) { throw "Could not read signing certificate" }
-$fingerprint = $line.Matches[0].Groups[1].Value.ToUpperInvariant() -replace '(..)(?=.)', '$1:'
+# "Signer #1 certificate" or, since build tools 37, "V3.0 Signer: certificate". Every signature has to come from the same one.
+$digests = @($report | Select-String '^(?:Signer #\d+|V[\d.]+ Signer:) certificate SHA-256 digest: ([a-f0-9]{64})$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -Unique)
+if ($digests.Count -ne 1) { throw "Could not read one signing certificate" }
+$fingerprint = $digests[0].ToUpperInvariant() -replace '(..)(?=.)', '$1:'
 if (Test-Path -LiteralPath $links) {
     $association = Get-Content -Raw -LiteralPath $links | ConvertFrom-Json
     if ($association.target.package_name -ne $metadata.applicationId -or $association.target.sha256_cert_fingerprints -notcontains $fingerprint) {

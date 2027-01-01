@@ -1,0 +1,3 @@
+# The Capacitor CLI writes these with plain line ends. Without this, every build on Windows would mark them as changed.
+android/app/capacitor.build.gradle text eol=lf
+android/capacitor.settings.gradle text eol=lf
