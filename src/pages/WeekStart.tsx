@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { Page } from "@/components/Page";
 import { GoalQuestion } from "@/components/week/Goals";
-import { START_PATH, switchOnPage } from "@/components/week/layout";
+import { START_PATH, switchOnPage, WEEK_PATH } from "@/components/week/layout";
 import { WeekBoard } from "@/components/week/WeekBoard";
 import { useNotify } from "@/lib/notify";
 import { applyEdits, startPlan } from "@/lib/planning";
@@ -31,7 +31,7 @@ export function WeekStart() {
   const { hasPlan } = useWeek();
   const goal = GOALS.find((g) => g.id === params.get("goal"));
   return (
-    <Page title={goal ? goal.name : "Make your week"} back={goal ? START_PATH : "/"} maxWidth={MAX_WIDTH}>
+    <Page title={goal ? goal.name : "Make your week"} back={goal ? START_PATH : WEEK_PATH} maxWidth={goal ? MAX_WIDTH : 900}>
       {hasPlan && !goal && <Typography sx={{ color: "text.secondary" }}>Another week replaces the one you have. All your routines stay.</Typography>}
       {goal ? <Choices choices={WEEK_CHOICES.filter((choice) => choice.goal === goal.id)} /> : <GoalQuestion />}
     </Page>

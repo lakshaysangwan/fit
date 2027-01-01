@@ -1,12 +1,15 @@
 import DoneIcon from "@mui/icons-material/CheckCircleRounded";
 import ChevronIcon from "@mui/icons-material/ChevronRightRounded";
+import EditIcon from "@mui/icons-material/EditOutlined";
 import TrophyIcon from "@mui/icons-material/EmojiEventsRounded";
 import PlayIcon from "@mui/icons-material/PlayArrowRounded";
+import RestIcon from "@mui/icons-material/SpaOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -17,20 +20,19 @@ import { nextTarget } from "@/lib/editing";
 import { SUMS, type SumKey } from "@/lib/figures";
 import { useNow } from "@/lib/hooks";
 import { useRest } from "@/lib/rest";
-import { useLastTimeText, useStartWorkout } from "@/lib/start";
+import { useStartWorkout } from "@/lib/start";
 import { useStore } from "@/lib/store";
 import { recordsByWorkout, sessionsFrom, totalsOf } from "@/lib/totals";
 import { countDone, formatMeasure, type Saved } from "@/lib/training";
 import { formatDuration, formatMinutes } from "@/lib/units";
 import type { TodayPlan, Week } from "@/lib/week";
 import { nextText } from "@/lib/weekText";
-import { HeroButton, HeroCard } from "./HeroCard";
+import { rowAction } from "@/theme";
+import { ExerciseTable, RoutineExercises } from "./ExerciseTable";
+import { HeroCard } from "./HeroCard";
 import { WEEK_PATH } from "./layout";
 
 const HALF_MINUTE_MS = 30_000;
-/** Enough to know what is coming without pushing the button off the screen. */
-const EXERCISES_SHOWN = 4;
-
 export const exerciseCount = (count: number) => `${count} ${count === 1 ? "exercise" : "exercises"}`;
 
 /* ---------- In progress ---------- */
@@ -42,93 +44,62 @@ export function ResumeHero({ workout }: { workout: Saved<Workout> }) {
   const total = workout.entries.reduce((sum, entry) => sum + entry.sets.length, 0);
   const next = nextTarget(workout, null);
   const nextExercise = workout.entries.find((entry) => entry.id === next?.entryId)?.exerciseId;
+  const status = total ? ` · ${countDone(workout)} of ${total} sets done` : "";
   return (
-    <HeroCard eyebrow={`In progress · ${formatMinutes(now - workout.startedAt)}`} title={workout.name}>
-      {/* The rest has its place from the start, so that nothing moves when it begins or ends. */}
-      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-        <Figure label="Sets done" value={`${countDone(workout)} of ${total}`} quiet="hero.secondary" />
-        {rest && <Figure label={rest.isOver ? "Rest is over" : "Rest"} value={formatDuration(rest.leftS)} quiet="hero.secondary" />}
-      </Box>
-      <Typography sx={{ color: "hero.secondary" }}>{nextExercise ? `Next: ${exerciseOf(nextExercise).name}` : "All sets done"}</Typography>
-      <HeroButton startIcon={<PlayIcon />} component={Link} to="/workout">
-        Resume workout
-      </HeroButton>
+    <HeroCard
+      label={`In progress · ${formatMinutes(now - workout.startedAt)}${status}`}
+      title={workout.name}
+      action={
+        <Button variant="contained" startIcon={<PlayIcon />} component={Link} to="/workout">
+          Resume workout
+        </Button>
+      }
+    >
+      {total > 0 && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, px: { xs: 2, sm: 3 }, pb: 2, color: "primary.main" }}>
+          <Typography sx={{ flex: "1 1 auto", overflowWrap: "anywhere", fontWeight: 600 }}>
+            {nextExercise ? `Next: ${exerciseOf(nextExercise).name}` : "Ready to finish"}
+          </Typography>
+          {rest && <Typography>{rest.isOver ? "Rest is over" : `Rest ${formatDuration(rest.leftS)}`}</Typography>}
+        </Box>
+      )}
+      <ExerciseTable entries={workout.entries} />
     </HeroCard>
   );
 }
 
 /* ---------- To do ---------- */
 
-/** What the routine holds, with last time's numbers, or the number of sets when there was no last time. */
-function ExerciseLines({ routine }: { routine: Saved<Routine> }) {
-  const { exerciseOf } = useStore();
-  const lastTimeText = useLastTimeText();
-  const more = routine.items.length - EXERCISES_SHOWN;
+interface RoutineProps {
+  routine: Saved<Routine>;
+  label: string;
+  secondary?: boolean;
+}
+
+export function RoutineHero({ routine, label, secondary }: RoutineProps) {
+  const { active } = useStore();
+  const { startRoutine } = useStartWorkout();
+  const count = routine.items.length;
+  const edit = { to: `/routines/${routine.id}`, state: { from: "/" } };
   return (
-    <Box component="ul" sx={{ display: "grid", gap: 0.75, listStyle: "none", m: 0, p: 0 }}>
-      {routine.items.slice(0, EXERCISES_SHOWN).map(({ id, exerciseId, sets }) => {
-        const last = lastTimeText(exerciseId, routine.id);
-        return (
-          <Box key={id} component="li" sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}>
-            <Box component="span" sx={{ flex: "1 1 6rem", minWidth: 0 }}>
-              {exerciseOf(exerciseId).name}
-            </Box>
-            <Box component="span" sx={{ ml: "auto", textAlign: "right", fontWeight: last ? 600 : 400, color: last ? "inherit" : "hero.secondary" }}>
-              {last ?? `${sets} ${sets === 1 ? "set" : "sets"}`}
-            </Box>
-          </Box>
-        );
-      })}
-      {more > 0 && (
-        <Box component="li" sx={{ color: "hero.secondary" }}>
-          and {more} more
-        </Box>
+    <HeroCard
+      label={`${label} · ${exerciseCount(count)}`}
+      title={routine.name}
+      edit={count > 0 && (
+        <IconButton component={Link} {...edit} aria-label={`Edit ${routine.name}`} sx={{ color: "text.secondary", my: -0.75 }}>
+          <EditIcon fontSize="small" />
+        </IconButton>
       )}
-    </Box>
-  );
-}
-
-/** The routine to do now. One without exercises offers to add some, as starting it would lead to an empty workout. */
-export function RoutineHero({ routine, eyebrow }: { routine: Saved<Routine>; eyebrow: string }) {
-  const { startRoutine } = useStartWorkout();
-  if (!routine.items.length)
-    return (
-      <HeroCard eyebrow={eyebrow} title={routine.name}>
-        <Typography sx={{ color: "hero.secondary" }}>This routine has no exercises yet.</Typography>
-        <HeroButton component={Link} to={`/routines/${routine.id}`} state={{ from: "/" }}>
-          Add exercises
-        </HeroButton>
-      </HeroCard>
-    );
-  return (
-    <HeroCard eyebrow={eyebrow} title={routine.name}>
-      <ExerciseLines routine={routine} />
-      <HeroButton startIcon={<PlayIcon />} onClick={() => void startRoutine(routine)}>
-        Start {routine.name}
-      </HeroButton>
-    </HeroCard>
-  );
-}
-
-/** Another session of today. Without a start button while a workout is running. */
-export function LaterRow({ routine, canStart }: { routine: Saved<Routine>; canStart: boolean }) {
-  const { startRoutine } = useStartWorkout();
-  return (
-    <Card sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, minHeight: 72, px: 2, py: 1.5 }}>
-      <Box sx={{ flex: 1, minWidth: "min(10rem, 100%)" }}>
-        <Typography variant="h2" component="h3" sx={{ overflowWrap: "anywhere" }}>
-          {routine.name}
-        </Typography>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Also today · {exerciseCount(routine.items.length)}
-        </Typography>
-      </Box>
-      {canStart && routine.items.length > 0 && (
-        <Button variant="contained" color="tonal" onClick={() => void startRoutine(routine)} aria-label={`Start ${routine.name}`}>
-          Start
+      action={!count ? (
+        <Button variant="contained" component={Link} {...edit}>Add exercises</Button>
+      ) : !active && (
+        <Button variant="contained" color={secondary ? "tonal" : "primary"} startIcon={<PlayIcon />} onClick={() => void startRoutine(routine)}>
+          Start {routine.name}
         </Button>
       )}
-    </Card>
+    >
+      {count > 0 && <RoutineExercises routine={routine} />}
+    </HeroCard>
   );
 }
 
@@ -138,7 +109,7 @@ export function LaterRow({ routine, canStart }: { routine: Saved<Routine>; canSt
 export function DoneRow({ workout }: { workout: Saved<Workout> }) {
   return (
     <Card>
-      <ButtonBase component={Link} to={`/history/${workout.id}`} sx={{ display: "flex", justifyContent: "flex-start", gap: 1.5, width: "100%", minHeight: 56, px: 2, py: 1, borderRadius: 5, textAlign: "left" }}>
+      <ButtonBase component={Link} to={`/history/${workout.id}`} sx={{ ...rowAction, display: "flex", justifyContent: "flex-start", gap: 1.5, width: "100%", minHeight: 56, textAlign: "left" }}>
         <DoneIcon color="primary" />
         <Typography component="span" sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: "anywhere" }}>
           {workout.name}
@@ -207,7 +178,7 @@ export function DoneCard({ workouts, week, next, nameOf }: { workouts: Saved<Wor
 
 function LinkRow({ to, title, detail }: { to: string; title: string; detail: string }) {
   return (
-    <ButtonBase component={Link} to={to} sx={{ display: "flex", justifyContent: "flex-start", gap: 1, width: "100%", minHeight: 56, pl: 3, pr: 2, py: 1, textAlign: "left", "&.Mui-focusVisible": { outlineOffset: -3 } }}>
+    <ButtonBase component={Link} to={to} sx={{ ...rowAction, display: "flex", justifyContent: "flex-start", gap: 1, width: "100%", minHeight: 56, pl: 2.5, textAlign: "left" }}>
       <Typography component="span" sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: "anywhere" }}>
         {title}
       </Typography>
@@ -225,26 +196,27 @@ interface RestProps {
   week: Week;
   next: TodayPlan["next"];
   nextRoutine: Saved<Routine> | undefined;
-  /** False while sessions of earlier days are still open, as those come first. */
-  canStart: boolean;
 }
 
-export function RestCard({ week, next, nextRoutine, canStart }: RestProps) {
+export function RestCard({ week, next, nextRoutine }: RestProps) {
   const { startRoutine } = useStartWorkout();
   return (
-    <Card component="section" aria-label="Rest day" sx={{ p: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-      <Box sx={{ flex: 1, minWidth: "min(14rem, 100%)" }}>
-        <Typography variant="h1" component="h2">
-          Rest day
-        </Typography>
-        {next && nextRoutine && (
-          <Typography sx={{ color: "text.secondary" }}>
-            Next: {nextRoutine.name} {nextText(next, week.today)}.
-          </Typography>
-        )}
+    <Card component="section" aria-label="Rest day" sx={{ p: { xs: 2.5, sm: 3 }, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+      <Box sx={{ display: "flex", alignItems: "center", flex: "1 1 17rem", gap: 2, minWidth: 0 }}>
+        <Box sx={{ display: "grid", placeItems: "center", flexShrink: 0, width: 52, height: 52, borderRadius: 3, bgcolor: "tonal.main", color: "tonal.contrastText" }}>
+          <RestIcon sx={{ fontSize: 28 }} />
+        </Box>
+        <Box sx={{ overflowWrap: "anywhere" }}>
+          <Typography variant="h2">Rest day</Typography>
+          {next && nextRoutine && (
+            <Typography sx={{ color: "text.secondary" }}>
+              Next: {nextRoutine.name} {nextText(next, week.today)}.
+            </Typography>
+          )}
+        </Box>
       </Box>
-      {canStart && next && nextRoutine && nextRoutine.items.length > 0 && (
-        <Button variant="contained" color="tonal" onClick={() => void startRoutine(nextRoutine)}>
+      {next && nextRoutine && nextRoutine.items.length > 0 && (
+        <Button variant="contained" color="tonal" onClick={() => void startRoutine(nextRoutine)} sx={{ width: { xs: "100%", sm: "auto" }, overflowWrap: "anywhere" }}>
           {/* A workout only counts for the week it is done in, so next week's session stays where it is. */}
           {next.nextWeek ? `Do ${nextRoutine.name} today as well` : `Do ${nextRoutine.name} today instead`}
         </Button>

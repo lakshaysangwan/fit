@@ -5,7 +5,7 @@ A workout log for weights and cardio. It installs on Android and iPhone from the
 <p>
   <img src="docs/images/today.png" width="24%" alt="Today: the week at the top and the planned workout with last time's weights" />
   <img src="docs/images/workout.png" width="24%" alt="Logging sets, with a new record shown in gold" />
-  <img src="docs/images/plates.png" width="24%" alt="Working out a weight from the plates on the bar" />
+  <img src="docs/images/week.png" width="24%" alt="Scheduling workouts across the week and reviewing missed sessions" />
   <img src="docs/images/running.png" width="24%" alt="Running totals with a chart of distance" />
 </p>
 
@@ -14,12 +14,12 @@ A workout log for weights and cardio. It installs on Android and iPhone from the
 - **Fast logging:** every set starts with last time's numbers, so repeating one takes a single tap.
 - **Plates:** tap the plates on the bar to get the weight, or just count them when the numbers have worn off. You choose the plate sizes.
 - **Runs:** log distance and time, or parts at different speeds for treadmill intervals.
-- **Weekly plan:** start from a template or build your own week, and move the sessions you did not get to.
+- **Weekly plan:** the Week tab lets you schedule sessions, move missed sessions and choose whether changes apply this week or every week.
 - **Progress:** totals by week, month or year, with records and a chart for each exercise.
 - **Offline first:** everything is saved on the device and syncs between devices later.
 - **Your data:** download it as CSV, or delete the account and everything in it.
 
-It is designed for phones, in light and dark mode. It also opens on a computer, but that layout is still basic.
+It works on phones, tablets and computers, in light and dark mode. Navigation uses tabs on phones and a rail on wider screens.
 
 ## Built with
 

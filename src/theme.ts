@@ -67,8 +67,21 @@ declare module "@mui/material/Chip" {
 export const TOUCH_TARGET = 48;
 /** Above this width the app uses side navigation and side-by-side layouts. */
 export const WIDE = "md";
-/** Width of the side navigation, in px. */
-export const RAIL_WIDTH = 96;
+/** Width of the expanded navigation in px, and the point at which its labels fit. */
+export const RAIL_WIDTH = 200;
+export const RAIL_EXPANDED = "@media (min-width: 1100px)";
+
+/** Keep the whole row tappable while the hover, press and selection colours sit inside the card. */
+export const rowAction = {
+  border: "4px solid transparent",
+  backgroundClip: "padding-box",
+  borderRadius: "14px",
+  px: 1.5,
+  py: 0.75,
+  transition: "background-color 140ms",
+  "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } },
+  "&.Mui-focusVisible": { outlineOffset: -5 },
+} as const;
 
 /** The phone's own font: Roboto on Android, San Francisco on iPhone, Segoe UI on Windows. */
 const SYSTEM_FONT = 'Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
@@ -82,44 +95,43 @@ export const theme = createTheme({
   colorSchemes: {
     light: {
       palette: {
-        primary: { main: "#00693E", contrastText: "#FFFFFF" },
-        tonal: { main: "#CFE6D7", dark: "#BAD9C5", light: "#E0F0E5", contrastText: "#00301A" },
-        hero: { main: "#0A3D27", contrastText: "#FFFFFF", secondary: "#B5D3C2", button: "#7BE8AC", onButton: "#00260F" },
+        primary: { main: "#007A55", dark: "#006445", contrastText: "#FFFFFF" },
+        tonal: { main: "#DAF5E8", dark: "#C2EED8", light: "#EDFAF4", contrastText: "#06563D" },
+        hero: { main: "#0B382E", contrastText: "#FFFFFF", secondary: "#BCDCD1", button: "#76EAB6", onButton: "#052C20" },
         record: { main: "#FFC53D", dark: "#F0B429", light: "#FFD771", contrastText: "#2B1E00", soft: "#FFEFC2", onSoft: "#5C4300", text: "#805B00" },
         error: { main: "#B3261E" },
-        background: { default: "#E9ECE8", paper: "#FFFFFF" },
-        surface: { nav: "#F5F7F4", sheet: "#FFFFFF", control: "#E4E9E3", outlineStrong: "#737C75" },
-        chart: { line: "#00693E" },
-        text: { primary: "#121613", secondary: "#4A524C" },
-        divider: "#CBD2CB",
-        action: { active: "#4A524C" },
+        background: { default: "#F6F8F9", paper: "#FFFFFF" },
+        surface: { nav: "#FFFFFF", sheet: "#FFFFFF", control: "#EDF2F2", outlineStrong: "#738681" },
+        chart: { line: "#007A55" },
+        text: { primary: "#122622", secondary: "#536661" },
+        divider: "#DEE6E4",
+        action: { active: "#536661", hover: "rgba(0, 122, 85, 0.065)" },
       },
     },
     dark: {
       palette: {
-        primary: { main: "#5FE39B", contrastText: "#00260F" },
-        tonal: { main: "#1F4A34", dark: "#183C2A", light: "#2A5C42", contrastText: "#BFF0D2" },
-        hero: { main: "#123D29", contrastText: "#F2FBF5", secondary: "#A3CBB3", button: "#5FE39B", onButton: "#00260F" },
+        primary: { main: "#65E5AE", dark: "#49CE96", contrastText: "#052C20" },
+        tonal: { main: "#164839", dark: "#12533F", light: "#25604D", contrastText: "#BAF5D9" },
+        hero: { main: "#103C32", contrastText: "#F2FBF5", secondary: "#AAD8C8", button: "#65E5AE", onButton: "#052C20" },
         record: { main: "#FFC53D", dark: "#F0B429", light: "#FFD771", contrastText: "#2B1E00", soft: "#3B2E08", onSoft: "#FFD771", text: "#FFC53D" },
         error: { main: "#FFB4AB" },
-        background: { default: "#0A0D0B", paper: "#1B201D" },
-        surface: { nav: "#131715", sheet: "#252B27", control: "#323934", outlineStrong: "#7E8980" },
-        chart: { line: "#34B873" },
-        text: { primary: "#EDF1EC", secondary: "#A8B1AA" },
-        divider: "#39413B",
-        action: { active: "#A8B1AA" },
+        background: { default: "#0E1515", paper: "#182120" },
+        surface: { nav: "#131C1B", sheet: "#1D2927", control: "#2A3735", outlineStrong: "#849792" },
+        chart: { line: "#4BD29D" },
+        text: { primary: "#F1F8F6", secondary: "#ADC0BA" },
+        divider: "#30403D",
+        action: { active: "#ADC0BA", hover: "rgba(101, 229, 174, 0.095)" },
       },
     },
   },
-  // `borderRadius: 5` in sx means 20px. Components that use the plain value get theirs below.
-  // Radii in use: 4 inside a grouped list, 12 for inputs and rows, 20 for cards, 28 for the hero and sheets, 999 for buttons.
+  // In sx, borderRadius: 3 for controls and 4 for cards.
   shape: { borderRadius: 4 },
   typography: {
     fontFamily: SYSTEM_FONT,
     // Capped by the width of the screen, so a long word still fits on one line when text is enlarged.
-    h1: { fontSize: "min(2rem, 11vw)", fontWeight: 700, lineHeight: 1.15, letterSpacing: "-0.02em" },
-    h2: { fontSize: "1.375rem", fontWeight: 700, lineHeight: 1.25 },
-    h3: { fontSize: "1rem", fontWeight: 600, lineHeight: 1.4 },
+    h1: { fontSize: "min(2rem, 11vw)", fontWeight: 700, lineHeight: 1.15, letterSpacing: TIGHT },
+    h2: { fontSize: "1.375rem", fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.02em" },
+    h3: { fontSize: "1rem", fontWeight: 600, lineHeight: 1.4, letterSpacing: "-0.01em" },
     button: { textTransform: "none", fontWeight: 600, fontSize: "0.9375rem" },
     // Variants added here do not get the font on their own.
     numeralXL: { fontFamily: SYSTEM_FONT, fontSize: "4rem", fontWeight: 700, lineHeight: 1, letterSpacing: TIGHT },
@@ -150,14 +162,30 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 999, minHeight: TOUCH_TARGET, paddingInline: 20 },
+        root: { borderRadius: 12, minHeight: TOUCH_TARGET, paddingInline: 20 },
         sizeLarge: { minHeight: 56, fontSize: "1.0625rem", paddingInline: 28 },
       },
     },
     MuiIconButton: { styleOverrides: { root: { width: TOUCH_TARGET, height: TOUCH_TARGET } } },
-    MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { borderRadius: 20 } } },
+    MuiCard: { defaultProps: { variant: "outlined" }, styleOverrides: { root: { borderRadius: 16 } } },
+    MuiCardActionArea: {
+      styleOverrides: {
+        root: { "&.Mui-focusVisible": { outlineOffset: -5 }, "& .MuiTouchRipple-root": { inset: 4, borderRadius: 11 } },
+        focusHighlight: ({ theme }) => ({ inset: 4, borderRadius: 11, backgroundColor: theme.vars!.palette.primary.main }),
+      },
+    },
     MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
-    MuiMenu: { styleOverrides: { paper: ({ theme }) => ({ borderRadius: 12, ...sheetColor({ theme }) }) } },
+    MuiMenu: {
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          ...sheetColor({ theme }),
+          borderRadius: 14,
+          border: `1px solid ${theme.vars!.palette.divider}`,
+          boxShadow: "0 8px 24px rgba(8, 32, 26, 0.14)",
+        }),
+        list: { padding: 5 },
+      },
+    },
     MuiOutlinedInput: {
       styleOverrides: {
         root: { borderRadius: 12 },
@@ -193,7 +221,7 @@ export const theme = createTheme({
     MuiDialogActions: { styleOverrides: { root: { flexWrap: "wrap" } } },
     MuiDialog: { styleOverrides: { paper: ({ theme }) => ({ borderRadius: 28, ...sheetColor({ theme }) }), paperFullScreen: { borderRadius: 0 } } },
     MuiListItemButton: { styleOverrides: { root: { minHeight: 56, borderRadius: 12 } } },
-    MuiMenuItem: { styleOverrides: { root: { minHeight: TOUCH_TARGET } } },
+    MuiMenuItem: { styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 9, whiteSpace: "normal", overflowWrap: "anywhere" } } },
     MuiToggleButton: {
       styleOverrides: {
         root: ({ theme }) => ({

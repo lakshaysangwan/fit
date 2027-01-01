@@ -14,6 +14,7 @@ import { describeSet, isDistance, nameOfSet, sentence } from "@/lib/logText";
 import { formatAverage, formatTotal, runTotal, type RunMode } from "@/lib/parts";
 import { isSteady } from "@/lib/training";
 import { formatDistance } from "@/lib/units";
+import { rowAction } from "@/theme";
 import { PlateBars, type BarState } from "./PlateBars";
 import { SetRow } from "./SetRow";
 
@@ -59,7 +60,7 @@ export function EntryCard(props: Props) {
         <ButtonBase
           onClick={open}
           aria-expanded={isOpen}
-          sx={{ flex: 1, minWidth: 0, minHeight: 64, pl: 2, py: 1, flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 0.25, textAlign: "left", borderRadius: 5, "&.Mui-focusVisible": { outlineOffset: -3 } }}
+          sx={{ ...rowAction, flex: 1, minWidth: 0, minHeight: 64, flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 0.25, textAlign: "left" }}
         >
           <Typography variant="h3" sx={{ maxWidth: "100%", overflowWrap: "anywhere", color: entry.skipped ? "text.secondary" : undefined }}>
             {exercise.name}

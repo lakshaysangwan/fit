@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Snackbar from "@mui/material/Snackbar";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { RAIL_WIDTH, WIDE } from "@/theme";
+import { RAIL_EXPANDED, RAIL_WIDTH, WIDE } from "@/theme";
 
 interface Options {
   /** For an Undo that makes no sense on another page. Other ones stay until their time is up. */
@@ -92,7 +92,8 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
             zIndex: "appBar",
             top: { xs: `calc(max(env(safe-area-inset-top), ${top}px) + ${HEADER_GAP}px)`, [WIDE]: "auto" },
             bottom: { [WIDE]: 24 },
-            left: { xs: 16, sm: "50%", [WIDE]: RAIL_WIDTH + 16 },
+            left: { xs: 16, sm: "50%", [WIDE]: 96 + 16 },
+            [RAIL_EXPANDED]: { left: RAIL_WIDTH + 16 },
             right: { xs: 16, sm: "auto" },
             transform: { [WIDE]: "none" },
           }}

@@ -5,8 +5,8 @@ import { expect, test } from "./test.ts";
 
 const SQUAT = "Barbell_Squat";
 const SYNC_URL = "**/api/sync*";
-const DARK_PAGE = "rgb(10, 13, 11)";
-const LIGHT_PAGE = "rgb(233, 236, 232)";
+const DARK_PAGE = "rgb(14, 21, 21)";
+const LIGHT_PAGE = "rgb(246, 248, 249)";
 
 const legs = (id = "old", daysAgo = 3) => pastWorkout(id, daysAgo, "Legs", [[SQUAT, [lift(80, 5)]]]);
 const manyWorkouts = (count: number) => Array.from({ length: count }, (_, i) => pastWorkout(`w${i}`, i + 1, `Workout ${i}`, [[SQUAT, [lift(80, 5)]]]));

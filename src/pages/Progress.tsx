@@ -21,6 +21,7 @@ import { overallStats } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import { bestsOf, isRun, totalsOf, within, type Session } from "@/lib/totals";
 import { formatMeasure } from "@/lib/training";
+import { rowAction } from "@/theme";
 
 export const RUNNING_PATH = "/progress/running";
 
@@ -130,7 +131,7 @@ function RunningCard({ ever, period }: { ever: Session[]; period: Period }) {
   ].flatMap((detail) => (detail ? [unbroken(detail)] : []));
   return (
     <Card>
-      <ButtonBase component={NavLink} to={RUNNING_PATH} sx={{ display: "block", width: "100%", p: 2, textAlign: "left", color: "text.primary", "&.active": { boxShadow: (theme) => `inset 0 0 0 2px ${theme.vars!.palette.primary.main}`, borderRadius: 5 }, "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}>
+      <ButtonBase component={NavLink} to={RUNNING_PATH} sx={{ ...rowAction, display: "block", width: "100%", py: 1.5, textAlign: "left", color: "text.primary", "&.active": { boxShadow: (theme) => `inset 0 0 0 2px ${theme.vars!.palette.primary.main}` } }}>
         <Typography variant="h3" component="h2">
           Running
         </Typography>

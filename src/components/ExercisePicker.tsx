@@ -19,7 +19,7 @@ import { useSheet } from "@/lib/hooks";
 import { searchExercises } from "@/lib/search";
 import { useStore } from "@/lib/store";
 import { trainedExercises, type Saved } from "@/lib/training";
-import { WIDE } from "@/theme";
+import { rowAction, WIDE } from "@/theme";
 import { Announcement } from "./Announcement";
 import { CreateExercise } from "./CreateExercise";
 import { Group } from "./Group";
@@ -314,16 +314,17 @@ function ExerciseRow({ exercise, place, onTap }: RowProps) {
         onClick={onTap}
         aria-pressed={place === null ? undefined : isChosen}
         sx={{
+          ...rowAction,
           width: "100%",
           minHeight: 64,
-          px: 2,
-          py: 1,
           gap: 2,
           justifyContent: "space-between",
           textAlign: "left",
-          borderRadius: "inherit",
-          ...(isChosen && { bgcolor: "tonal.main", color: "tonal.contrastText" }),
-          "@media (hover: hover)": { "&:hover": { bgcolor: isChosen ? "tonal.dark" : "action.hover" } },
+          ...(isChosen && {
+            bgcolor: "tonal.main",
+            color: "tonal.contrastText",
+            "@media (hover: hover)": { "&:hover": { bgcolor: "tonal.dark" } },
+          }),
         }}
       >
         <Box sx={{ minWidth: 0 }}>

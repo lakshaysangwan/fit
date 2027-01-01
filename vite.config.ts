@@ -27,8 +27,8 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         // background.default from src/theme.ts.
-        theme_color: "#E9ECE8",
-        background_color: "#E9ECE8",
+        theme_color: "#F6F8F9",
+        background_color: "#F6F8F9",
         categories: ["fitness", "health"],
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
@@ -38,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // Only the app itself is kept for offline use. API answers never enter this cache; data lives in IndexedDB.
-        globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,webmanifest}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

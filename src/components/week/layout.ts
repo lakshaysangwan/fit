@@ -5,10 +5,9 @@ export const WEEK_PATH = "/week";
 export const START_PATH = "/week/start";
 
 /**
- * From here on the days of a week stand side by side. In em, so that someone with larger text keeps one day per row for
- * longer.
+ * Use the space left after navigation and gutters. Larger text keeps one day per row for longer.
  */
-export const COLUMNS = "@media (min-width: 62em)";
+export const COLUMNS = "@container week (min-width: 66rem)";
 
 /** Marks today without changing the size of the row or column. */
 export const todayEdge = { boxShadow: (theme: Theme) => `inset 0 0 0 2px ${theme.vars!.palette.primary.main}` };

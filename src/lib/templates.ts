@@ -108,10 +108,10 @@ export const WEEK_TEMPLATES: WeekTemplate[] = [
 
 /** The first question asked. It leaves at most three weeks to choose from. */
 export const GOALS = [
-  { id: "weights", name: "Weights", about: "Get stronger with weights" },
-  { id: "running", name: "Running", about: "Run further and faster" },
-  { id: "both", name: "Both", about: "Weights and running" },
-  { id: "home", name: "Train at home", about: "No equipment needed" },
+  { id: "weights", name: "Weights", about: "3, 4 or 6 days a week" },
+  { id: "running", name: "Running", about: "3 runs a week" },
+  { id: "both", name: "Weights and running", about: "2 lifts and 2 runs a week" },
+  { id: "home", name: "Train at home", about: "3 days, no equipment" },
 ] as const;
 export type Goal = (typeof GOALS)[number]["id"];
 

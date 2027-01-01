@@ -32,15 +32,15 @@ export function Page({ title, subtitle, back, action, maxWidth = 720, children }
   const isSecondary = pane === "listBesideDetail";
   useTitle(isSecondary ? null : title);
   return (
-    <Box sx={{ width: "100%", maxWidth: pane ? { xs: maxWidth, [WIDE]: "none" } : maxWidth, mx: "auto", px: { xs: 2, [WIDE]: pane ? `${PANE_GAP / 2}px` : 2 }, pt: 2, pb: 4 }}>
-      <Box component="header" sx={{ display: "flex", alignItems: "flex-start", gap: 1, minHeight: 56, mb: 2 }}>
+    <Box sx={{ width: "100%", maxWidth: pane ? { xs: maxWidth, [WIDE]: "none" } : maxWidth, mx: "auto", px: { xs: 2, [WIDE]: pane ? `${PANE_GAP / 2}px` : 3 }, pt: { xs: 2, [WIDE]: 3.5 }, pb: 4 }}>
+      <Box component="header" sx={{ display: "flex", alignItems: "flex-start", gap: 1, minHeight: 56, mb: { xs: 2, [WIDE]: 2.5 } }}>
         {back && <BackArrow fallback={back} isHiddenOnWide={pane === "detail"} />}
         {/* The padding puts the first line of the title level with the 48px buttons beside it. */}
         <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
           <Typography variant="h1" component={isSecondary ? "h2" : "h1"} sx={{ overflowWrap: "anywhere" }}>
             {title}
           </Typography>
-          {subtitle && <Typography sx={{ color: "text.secondary" }}>{subtitle}</Typography>}
+          {subtitle && <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>{subtitle}</Typography>}
         </Box>
         {action}
       </Box>

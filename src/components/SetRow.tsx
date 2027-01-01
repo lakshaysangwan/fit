@@ -40,7 +40,18 @@ export function SetRow({ name, number, text, note, isDone, isRecord, isCurrent, 
         onClick={onSelect}
         aria-current={isCurrent || undefined}
         aria-label={`${[name, text, note].filter(Boolean).join(", ")}, ${isDone ? "done" : "to do"}${isRecord ? ", record" : ""}`}
-        sx={{ flex: 1, minWidth: 0, minHeight: TOUCH_TARGET, px: 1.5, gap: 1.5, borderRadius: 3, justifyContent: "flex-start", textAlign: "left", "&.Mui-focusVisible": { outlineOffset: -3 } }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: TOUCH_TARGET,
+          px: 1.5,
+          gap: 1.5,
+          borderRadius: 3,
+          justifyContent: "flex-start",
+          textAlign: "left",
+          "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } },
+          "&.Mui-focusVisible": { outlineOffset: -3 },
+        }}
       >
         {isDone ? <CheckIcon color="primary" /> : <CircleIcon sx={{ color: "surface.outlineStrong" }} />}
         <Box component="span" sx={{ minWidth: 16, color: "text.secondary" }}>

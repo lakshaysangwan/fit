@@ -47,15 +47,17 @@ export function RoutinePicker({ open, title, from, onPick, onPickReady, onNew, o
             ))}
           </PickList>
         )}
-        <PickList title="Ready-made">
-          {ready.map((routine) => (
-            <PickRow key={routine.name} name={routine.name} detail={exercises(routine.items.map(([id]) => id))} onPick={() => onPickReady(routine)} />
-          ))}
-        </PickList>
+        {ready.length > 0 && (
+          <PickList title="Ready-made">
+            {ready.map((routine) => (
+              <PickRow key={routine.name} name={routine.name} detail={exercises(routine.items.map(([id]) => id))} onPick={() => onPickReady(routine)} />
+            ))}
+          </PickList>
+        )}
       </DialogContent>
       <DialogActions sx={{ px: 2, pb: 2, justifyContent: "space-between" }}>
         {/* Takes the dialog's place in the history, so that the way back leads to the week itself. */}
-        <Button startIcon={<AddIcon />} component={Link} to="/routines/new" replace state={{ from }} onClick={onNew}>
+        <Button variant="contained" color="tonal" startIcon={<AddIcon />} component={Link} to="/routines/new" replace state={{ from }} onClick={onNew} sx={{ px: 1.5 }}>
           New routine
         </Button>
         <Button onClick={onClose}>Cancel</Button>
@@ -81,7 +83,7 @@ function PickRow({ name, detail, onPick }: { name: string; detail: string; onPic
   return (
     <li>
       <ListItemButton component="button" onClick={onPick} sx={{ width: "100%", px: 1.5, border: 0, bgcolor: "transparent", color: "inherit", textAlign: "left" }}>
-        <ListItemText primary={name} secondary={detail} slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { noWrap: true } }} />
+        <ListItemText primary={name} secondary={detail} slotProps={{ primary: { sx: { fontWeight: 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
       </ListItemButton>
     </li>
   );
@@ -95,9 +97,9 @@ export function RoutineTray({ onChoose }: { onChoose(routine: Saved<Routine>): v
     <Section title="Add one of your routines">
       <Box component="ul" sx={{ display: "flex", flexWrap: "wrap", gap: 1, listStyle: "none", m: 0, p: 0 }}>
         {routines.map((routine) => (
-          <li key={routine.id}>
+          <Box component="li" key={routine.id} sx={{ minWidth: 0 }}>
             <TrayItem routine={routine} onChoose={() => onChoose(routine)} />
-          </li>
+          </Box>
         ))}
       </Box>
     </Section>
@@ -116,7 +118,21 @@ function TrayItem({ routine, onChoose }: { routine: Saved<Routine>; onChoose(): 
       startIcon={<AddIcon />}
       onClick={onChoose}
       aria-label={`Add ${routine.name}`}
-      sx={{ bgcolor: "background.paper", color: "text.primary", px: 2, opacity: isDragging ? 0.4 : 1, touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none" }}
+      variant="outlined"
+      sx={{
+        bgcolor: "background.paper",
+        borderColor: "divider",
+        color: "text.primary",
+        px: 2,
+        textAlign: "left",
+        overflowWrap: "anywhere",
+        "& .MuiButton-startIcon": { color: "primary.main" },
+        "@media (hover: hover)": { "&:hover": { bgcolor: "tonal.light", borderColor: "primary.main" } },
+        opacity: isDragging ? 0.4 : 1,
+        touchAction: "manipulation",
+        WebkitTouchCallout: "none",
+        userSelect: "none",
+      }}
     >
       {routine.name}
     </Button>

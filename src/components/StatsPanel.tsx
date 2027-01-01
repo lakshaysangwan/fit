@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import ButtonBase from "@mui/material/ButtonBase";
 import Card from "@mui/material/Card";
+import CardActionArea from "@mui/material/CardActionArea";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
 import { chartOf, type ChartData } from "@/lib/chart";
@@ -162,7 +162,7 @@ interface TileProps {
 
 function Tile({ stat, value, change, units, isSelected, onSelect }: TileProps) {
   return (
-    <ButtonBase
+    <CardActionArea
       aria-pressed={isSelected}
       onClick={onSelect}
       sx={{
@@ -172,11 +172,12 @@ function Tile({ stat, value, change, units, isSelected, onSelect }: TileProps) {
         justifyContent: "flex-start",
         px: 2,
         py: 1.5,
-        borderRadius: 5,
+        borderRadius: 4,
+        border: 1,
+        borderColor: "divider",
         textAlign: "left",
         bgcolor: "background.paper",
-        "@media (hover: hover)": { "&:hover": { backgroundImage: (theme) => `linear-gradient(${theme.vars!.palette.action.hover}, ${theme.vars!.palette.action.hover})` } },
-        "&[aria-pressed=true]": { boxShadow: (theme) => `inset 0 0 0 2px ${theme.vars!.palette.primary.main}` },
+        "&[aria-pressed=true]": { borderColor: "primary.main", boxShadow: (theme) => `inset 0 0 0 1px ${theme.vars!.palette.primary.main}` },
         // Seven figures side by side: large enough to lead, small enough for "12,450 kg" on a phone.
         "& .MuiTypography-numeralM": { fontSize: "1.5rem", letterSpacing: "-0.02em" },
       }}
@@ -198,6 +199,6 @@ function Tile({ stat, value, change, units, isSelected, onSelect }: TileProps) {
           {change}
         </Typography>
       )}
-    </ButtonBase>
+    </CardActionArea>
   );
 }

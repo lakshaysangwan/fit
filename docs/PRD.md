@@ -17,8 +17,9 @@ One person who trains with weights and does cardio, on an Android phone or an iP
 | As a person training, I want to | So that | Done when |
 |---|---|---|
 | log a set with last time's numbers already filled in | I am not typing between sets | A repeat set takes 1 tap. A changed weight takes 2. |
-| have a week of my own, from a template or built by me | I know what is due today | The first screen shows today's session with last time's weights, and one tap starts it. |
-| fit in sessions I did not get to | two days off do not ruin the week | Open sessions can be moved, skipped or placed by hand, for this week only or for every week. |
+| see today's workout clearly | I can log it without hunting for exercises | Today shows the full exercise table with grouped sets and previous numbers, and keeps other routines in a secondary disclosure. |
+| have a week of my own, from a template or built by me | I know what is due today | The Week tab shows the schedule, and Today shows the planned session with last time's numbers. |
+| fit in sessions I did not get to | two days off do not ruin the week | The Week tab shows missed sessions and lets me move, skip or place them by hand, for this week only or every week. |
 | log a weight by its plates | worn-off numbers do not stop me | Tapping the plates on the bar gives the weight. When even the plates are unreadable, only their number is logged. Plate sizes can be added or switched off. |
 | log runs whole or in parts | changing the treadmill speed is not a problem | A whole run takes distance, time and an optional top speed. Parts take a speed and a time, and add up to one run. |
 | log holds and bodyweight work properly | mixed training fits in one place | Each exercise asks only for what it needs. Pull-ups and the like can have added weight. |
@@ -29,11 +30,11 @@ One person who trains with weights and does cardio, on an Android phone or an iP
 | keep it private | it is my health data | Accounts need a confirmed email. Nobody can see anyone else's data. An account can be deleted completely. |
 | take my data out | I am never locked in | One button downloads a CSV. |
 
-Made for phones, in light and dark mode. It also opens on a computer, but that layout is not designed yet.
+Made for phones, tablets and computers, in light and dark mode. Navigation uses tabs on phones and a rail on wider screens.
 
 ## Not in version 1
 
-**Next:** a layout for laptops and monitors, designed on its own rather than stretched from the phone, and an Android app that wraps the website.
+**Next:** an Android app that wraps the website.
 
 **Left out on purpose:** warm-up sets and effort ratings, because they add taps to every set. Nutrition, AI coaching, watches and heart rate, GPS tracking, social features, photos and video, supersets, and reminders. Each is a separate decision after the check below.
 

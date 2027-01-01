@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Group } from "@/components/Group";
-import { useInstallHelp } from "@/components/InstallCard";
+import { useInstallHelp } from "@/lib/install";
 import { Page, Section } from "@/components/Page";
 import { PasswordField } from "@/components/PasswordField";
 import { useSyncText } from "@/components/SyncStatus";

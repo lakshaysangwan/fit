@@ -1,39 +1,33 @@
-import Button, { type ButtonProps } from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Typography from "@mui/material/Typography";
-import type { ElementType, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-/** Longer names than this get a smaller size, so they stay on one line of a phone. */
-const SHORT_NAME = 12;
-
-/** The one big card on Today that says what to do next. Never more than one at a time. */
-export function HeroCard({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
-  return (
-    <Card component="section" aria-label={`${eyebrow}: ${title}`} sx={{ p: 3, borderRadius: 7, bgcolor: "hero.main", color: "hero.contrastText", display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)" }}>
-      <div>
-        <Typography sx={{ fontWeight: 500, color: "hero.secondary" }}>{eyebrow}</Typography>
-        <Typography variant="display" sx={{ mt: 0.5, overflowWrap: "anywhere", ...(title.length > SHORT_NAME && { fontSize: "2rem", lineHeight: 1.1 }) }}>
-          {title}
-        </Typography>
-      </div>
-      {children}
-    </Card>
-  );
+interface Props {
+  title: string;
+  label: string;
+  edit?: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
 }
 
-export function HeroButton<C extends ElementType = "button">(props: ButtonProps<C, { component?: C }>) {
+/** Keep the primary action above even the longest list of exercises. */
+export function HeroCard({ title, label, edit, action, children }: Props) {
   return (
-    <Button
-      fullWidth
-      size="large"
-      variant="contained"
-      {...props}
-      sx={{
-        bgcolor: "hero.button",
-        color: "hero.onButton",
-        "&:hover": { bgcolor: "hero.button", filter: "brightness(1.06)" },
-        "&.Mui-focusVisible": { outlineColor: (theme) => theme.vars!.palette.hero.contrastText },
-      }}
-    />
+    <Card component="section" aria-label={`${label}: ${title}`}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, p: { xs: 2, sm: 3 } }}>
+        <Box sx={{ flex: "1 1 17rem", minWidth: 0, overflowWrap: "anywhere" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            <Typography variant="h2" sx={{ fontSize: { xs: "1.5rem", sm: "1.75rem" }, letterSpacing: "-0.03em" }}>
+              {title}
+            </Typography>
+            {edit}
+          </Box>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>{label}</Typography>
+        </Box>
+        {action && <Box sx={{ width: { xs: "100%", sm: "auto" }, maxWidth: "100%", "& > *": { width: "100%", overflowWrap: "anywhere" } }}>{action}</Box>}
+      </Box>
+      {children}
+    </Card>
   );
 }

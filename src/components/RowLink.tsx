@@ -1,6 +1,7 @@
 import ButtonBase from "@mui/material/ButtonBase";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
+import { rowAction } from "@/theme";
 
 const ROW_HEIGHT = 72;
 
@@ -12,7 +13,7 @@ export function RowLink({ to, children }: { to: string; children: ReactNode }) {
         component={NavLink}
         to={to}
         sx={{
-          position: "relative",
+          ...rowAction,
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "flex-start",
@@ -20,12 +21,8 @@ export function RowLink({ to, children }: { to: string; children: ReactNode }) {
           rowGap: 0.5,
           width: "100%",
           minHeight: ROW_HEIGHT,
-          px: 2,
-          py: 1.25,
-          borderRadius: "inherit",
           textAlign: "left",
           color: "text.primary",
-          "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } },
           "&.active": { bgcolor: "tonal.main", color: "tonal.contrastText" },
           "&.active .MuiTypography-root": { color: "inherit" },
         }}

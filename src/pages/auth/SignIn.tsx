@@ -66,7 +66,7 @@ export function SignInForm() {
 /** A question with the way to the other screen beside it. */
 function Otherwise({ question, children }: { question: string; children: ReactNode }) {
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", borderTop: 1, borderColor: "divider", pt: 2, color: "text.secondary", "& .MuiButton-root": { px: 1 } }}>
       {question}
       {children}
     </Box>
@@ -77,7 +77,7 @@ export function Login() {
   const { signOutReason } = useSession();
   const why = signOutReason && WHY_SIGNED_OUT[signOutReason];
   return (
-    <AuthPage title="Sign in">
+    <AuthPage title="Sign in" intro="Open your training plan and workout log.">
       {why && <Alert severity={why.severity}>{why.text}</Alert>}
       <SignInForm />
       <Otherwise question="New here?">

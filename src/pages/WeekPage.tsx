@@ -1,4 +1,5 @@
 import MoreIcon from "@mui/icons-material/MoreVertRounded";
+import TemplatesIcon from "@mui/icons-material/ViewWeekOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -14,14 +15,14 @@ import { Page } from "@/components/Page";
 import { RoutinePicker, RoutineTray } from "@/components/week/AddRoutine";
 import { OpenSessions } from "@/components/week/CatchUp";
 import { DayDialog } from "@/components/week/DayDialog";
-import { START_PATH, switchOnPage, WEEK_PATH } from "@/components/week/layout";
+import { START_PATH, WEEK_PATH } from "@/components/week/layout";
 import { exerciseCount } from "@/components/week/TodayCards";
 import { WeekBoard } from "@/components/week/WeekBoard";
 import { useMenu, useSheet } from "@/lib/hooks";
 import { backToPlan, followsPlan, stopPlan } from "@/lib/planning";
 import { remembered } from "@/lib/remembered";
 import { useStore } from "@/lib/store";
-import { routineFrom } from "@/lib/templates";
+import { routineFrom, trainingDays } from "@/lib/templates";
 import type { Saved } from "@/lib/training";
 import { useWeekEditor, type Scope, type WeekEditor } from "@/lib/useWeekEditor";
 import { endOf, hasRoomFor, isDayFull, type AgendaItem } from "@/lib/week";
@@ -36,38 +37,70 @@ export function WeekPage() {
   const editor = useWeekEditor(params.get(SCOPE_PARAM) === "every" ? "every" : "this");
   const { scope, hasPlan, now } = editor;
   const setScope = (next: Scope | null) => next && setParams(next === "every" ? { [SCOPE_PARAM]: next } : {}, { replace: true });
+  // Keep building the repeating plan after the first addition, including a trip to the routine editor.
+  useEffect(() => {
+    if (!hasPlan && params.get(SCOPE_PARAM) !== "every" && !params.has("sheet")) {
+      setParams({ [SCOPE_PARAM]: "every" }, { replace: true });
+    }
+  }, [hasPlan, params, setParams]);
   return (
     <Page
       title="Your week"
-      subtitle={scope === "this" ? weekRange(now) : undefined}
-      back="/"
+      subtitle={scope === "this" ? weekRange(now) : "Repeating schedule"}
       maxWidth={MAX_WIDTH}
       action={
-        <Button variant="contained" color="tonal" component={Link} to="/" replace>
-          Done
+        <Button variant={hasPlan ? "outlined" : "contained"} startIcon={<TemplatesIcon />} component={Link} to={START_PATH} sx={{ px: 1.5 }}>
+          Templates
         </Button>
       }
     >
-      {hasPlan && (
-        <ToggleButtonGroup exclusive fullWidth value={scope} onChange={(_, next: Scope | null) => setScope(next)} aria-label="Which week to change" sx={{ maxWidth: 480, ...switchOnPage }}>
-          <ToggleButton value="this">Just this week</ToggleButton>
-          <ToggleButton value="every">Every week</ToggleButton>
-        </ToggleButtonGroup>
-      )}
-      <Typography sx={{ color: "text.secondary", minHeight: "3em" }}>{explain(editor)}</Typography>
+      {hasPlan && <WeekScope editor={editor} onChange={setScope} />}
+      <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>{explain(editor)}</Typography>
+      {scope === "this" && <OpenSessions />}
       <EditableWeek editor={editor} />
       <WeekActions editor={editor} />
     </Page>
   );
 }
 
+function WeekScope({ editor: { scope, agenda }, onChange }: { editor: WeekEditor; onChange(value: Scope | null): void }) {
+  const training = trainingDays(agenda);
+  const rest = agenda.length - training;
+  return (
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        value={scope}
+        onChange={(_, next: Scope | null) => onChange(next)}
+        aria-label="Which week to change"
+        sx={{
+          maxWidth: { sm: 340 },
+          p: 0.5,
+          borderRadius: 4,
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          "& .MuiToggleButton-root:not(.Mui-selected)": { bgcolor: "transparent", "&:hover": { bgcolor: "action.hover" } },
+        }}
+      >
+        <ToggleButton value="this">Just this week</ToggleButton>
+        <ToggleButton value="every">Every week</ToggleButton>
+      </ToggleButtonGroup>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        {training} training {training === 1 ? "day" : "days"} · {rest} rest {rest === 1 ? "day" : "days"}
+      </Typography>
+    </Box>
+  );
+}
+
 /** Says which week is being changed and what that does to the other one. */
 function explain({ scope, hasPlan, week }: WeekEditor): string {
   const hasOwnOrder = !followsPlan(week);
-  if (!hasPlan) return "Choose what to do on each day. A day without anything is a rest day, and the week repeats.";
-  if (scope === "this") return hasOwnOrder ? "This week has its own order. Your normal week comes back on Monday." : "Changes here are only for this week. Next week is your normal week again.";
-  if (hasOwnOrder) return "This is your normal week. Changes start on Monday, because this week has an order of its own.";
-  return "This is your normal week. Changes start today and repeat every week.";
+  if (!hasPlan) return "Add a workout to each training day or start with a template. Leave rest days empty.";
+  if (scope === "this") return hasOwnOrder ? "Your changes apply this week only. Your regular plan resumes on Monday." : "Schedule changes here apply to this week only.";
+  if (hasOwnOrder) return "Your regular plan repeats from Monday. This week keeps its changes.";
+  return "Schedule changes start today and repeat every week.";
 }
 
 /** How long a routine that was just made may take to show up in the store. After that, none was made. */
@@ -121,6 +154,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         nameOf={nameOf}
         detailOf={detailOf}
         menuFor={(item) => <SessionMenu item={item} editor={editor} title={titleOf(item)} onAdd={askRoutine} />}
+        editFrom={pathOf(scope)}
         canRepeat={canRepeat}
         onMove={move}
         onAdd={askRoutine}
@@ -180,7 +214,7 @@ function SessionMenu({ item, editor, title, onAdd }: { item: AgendaItem; editor:
           Edit {title}
         </MenuItem>
         {place.index > 0 && <MenuItem onClick={act(() => move(place, { day: place.day, index: 0 }, false))}>Do it first</MenuItem>}
-        {hasRoomFor(days, null, place.day) && <MenuItem onClick={act(() => onAdd(place.day))}>Add another on {dayName(place.day)}</MenuItem>}
+        {item.status !== "missed" && hasRoomFor(days, null, place.day) && <MenuItem onClick={act(() => onAdd(place.day))}>Add another on {dayName(place.day)}</MenuItem>}
         {isDayFull(days, place.day) && <MenuItem disabled>{dayName(place.day)} is full</MenuItem>}
         <MenuItem onClick={act(() => remove(place))}>{scope === "every" ? "Remove from every week" : "Leave out this week"}</MenuItem>
       </Menu>
@@ -190,16 +224,11 @@ function SessionMenu({ item, editor, title, onAdd }: { item: AgendaItem; editor:
 
 function WeekActions({ editor }: { editor: WeekEditor }) {
   const { scope, hasPlan, sources, week, now, savePlan } = editor;
+  if (!hasPlan || (followsPlan(week) && scope === "this")) return null;
   return (
-    <>
-      {scope === "this" && <OpenSessions inWeek />}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
-        <Button variant="outlined" component={Link} to={START_PATH}>
-          {hasPlan ? "Choose another ready-made week" : "Start from a ready-made week"}
-        </Button>
-        {hasPlan && !followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
-        {hasPlan && scope === "every" && <Button variant="outlined" onClick={() => void savePlan(stopPlan(sources, now), "Your week is removed. Your routines are still here")}>Remove my week</Button>}
-      </Box>
-    </>
+    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+      {!followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
+      {scope === "every" && <Button color="error" onClick={() => void savePlan(stopPlan(sources, now), "Your week is removed. Your routines are still here")}>Remove my week</Button>}
+    </Box>
   );
 }

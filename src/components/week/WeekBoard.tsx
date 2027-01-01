@@ -1,17 +1,17 @@
 import { useDroppable } from "@dnd-kit/core";
 import AddIcon from "@mui/icons-material/AddRounded";
+import RestIcon from "@mui/icons-material/NightsStayOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSheet } from "@/lib/hooks";
 import { endOf, isDayFull, landingPlace, moveSession, type AgendaItem, type Days, type Place } from "@/lib/week";
 import { dayName, formatDate, shortDayName } from "@/lib/weekText";
 import { DayDialog } from "./DayDialog";
-import { COLUMNS, todayEdge } from "./layout";
+import { COLUMNS } from "./layout";
 import { moveButtonId, SessionBlock } from "./SessionBlock";
 import { dayId, useDropState, WeekDnd } from "./WeekDnd";
 
@@ -28,6 +28,8 @@ interface BoardProps {
   nameOf(routineId: string): string;
   detailOf?(item: AgendaItem): string;
   menuFor?(item: AgendaItem): ReactNode;
+  /** The page to return to after editing a routine. Absent in a template preview. */
+  editFrom?: string;
   /** Whether "do this every week" makes sense for this session. */
   canRepeat?(place: Place): boolean;
   onMove(from: Place, to: Place, everyWeek: boolean): void;
@@ -45,13 +47,16 @@ export function WeekBoard({ children, onMove, onAddRoutine, canRepeat, ...board 
   const mover = useMover(days, onMove);
   return (
     <WeekDnd days={days} nameOf={nameOf} onDrop={({ from, routineId }, to) => (from ? mover.move(from, to) : onAddRoutine?.(routineId, to))}>
-      <Box
-        component="ol"
-        sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: "2px", gridTemplateColumns: "minmax(0, 1fr)", borderRadius: 5, overflow: "hidden", [COLUMNS]: { gap: 1, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", overflow: "visible" } }}
-      >
-        {board.agenda.map((items, day) => (
-          <Day key={day} {...board} day={day} items={items} onChooseDay={mover.ask} />
-        ))}
+      <Box sx={{ containerType: "inline-size", containerName: "week" }}>
+        <Box
+          component="ol"
+          aria-label="Weekly schedule"
+          sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 0.75, gridTemplateColumns: "minmax(0, 1fr)", [COLUMNS]: { gap: 1, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" } }}
+        >
+          {board.agenda.map((items, day) => (
+            <Day key={day} {...board} day={day} items={items} onChooseDay={mover.ask} />
+          ))}
+        </Box>
       </Box>
       {children}
       <MoveDialog mover={mover} {...board} canRepeat={canRepeat} />
@@ -127,7 +132,7 @@ interface DayProps extends Omit<BoardProps, "agenda" | "onMove" | "canRepeat" | 
   onChooseDay(place: Place): void;
 }
 
-function Day({ day, items, days, today, dateOf, titleOf, detailOf, menuFor, onChooseDay, onAdd }: DayProps) {
+function Day({ day, items, days, today, dateOf, titleOf, detailOf, menuFor, editFrom, onChooseDay, onAdd }: DayProps) {
   const isToday = day === today;
   const isOver = today !== null && day < today;
   const { canDrop, isOver: isTarget } = useDropState(days, day, today ?? 0);
@@ -140,60 +145,80 @@ function Day({ day, items, days, today, dateOf, titleOf, detailOf, menuFor, onCh
       aria-current={isToday ? "date" : undefined}
       sx={{
         display: "grid",
-        gridTemplateColumns: "3.25rem minmax(0, 1fr)",
+        gridTemplateColumns: "3rem minmax(0, 1fr)",
         alignItems: "center",
-        gap: 1,
-        // The + button and the padding. Days without that button are just as high.
-        minHeight: 64,
-        p: 1,
-        borderRadius: 1,
+        gap: 0.75,
+        minHeight: 62,
+        p: 0.75,
+        borderRadius: 4,
+        border: 1,
+        borderColor: isToday || isTarget ? "primary.main" : "divider",
         bgcolor: isTarget ? "tonal.main" : "background.paper",
-        ...(isToday && todayEdge),
-        [COLUMNS]: { display: "flex", flexDirection: "column", alignItems: "stretch", minHeight: 320, borderRadius: 5 },
+        [COLUMNS]: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1, p: 1, minHeight: onAdd ? 244 : 160 },
       }}
     >
-      <Typography component="h2" aria-label={`${dayName(day)}${date ? ` ${formatDate(date)}` : ""}${isToday ? ", today" : ""}`} sx={{ pl: 0.5, lineHeight: 1.2, fontWeight: 600, [COLUMNS]: { p: 1, pb: 0.5 } }}>
-        <Box component="span" sx={{ display: "block", fontSize: "0.875rem", color: isToday ? "text.primary" : "text.secondary" }}>
-          {shortDayName(day)}
+      <Typography
+        component="h2"
+        aria-label={`${dayName(day)}${date ? ` ${formatDate(date)}` : ""}${isToday ? ", today" : ""}`}
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: 48,
+          gap: 0.25,
+          borderRadius: 2.5,
+          lineHeight: 1.2,
+          bgcolor: isToday ? "primary.main" : "transparent",
+          color: isToday ? "primary.contrastText" : "text.secondary",
+          [COLUMNS]: { flexDirection: "row", gap: 1, minHeight: 42 },
+        }}
+      >
+        <Box component="span" sx={{ fontWeight: 600, fontSize: "0.8125rem", [COLUMNS]: { fontSize: "0.9375rem" } }}>
+          {isToday ? "Today" : shortDayName(day)}
         </Box>
         {date && (
-          <Box component="span" sx={{ fontSize: "1.375rem", fontWeight: 700 }}>
+          <Box component="span" sx={{ fontSize: "1.1875rem", fontWeight: 700, color: isToday ? "inherit" : "text.primary" }}>
             {date.getDate()}
           </Box>
         )}
       </Typography>
-      {/* Only with sessions in it: an empty one would take a row of its own and push "Rest" off the middle. */}
       {items.length > 0 && (
         <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
           {items.map((item) => (
-            <SessionBlock key={item.key} item={item} title={titleOf(item)} detail={detailOf?.(item)} canDrop={canDrop} menu={item.place && menuFor?.(item)} onMove={onChooseDay} />
+            <SessionBlock key={item.key} item={item} title={titleOf(item)} detail={detailOf?.(item)} canDrop={canDrop} editFrom={editFrom} menu={item.place && menuFor?.(item)} onMove={onChooseDay} />
           ))}
         </Box>
       )}
-      <DayEnd day={day} isEmpty={!items.length} isFull={isDayFull(days, day)} onAdd={isOver ? undefined : onAdd} />
+      <DayEnd day={day} isEmpty={!items.length} hasMenu={items.some((item) => item.place)} isFull={isDayFull(days, day)} onAdd={isOver ? undefined : onAdd} />
     </Box>
   );
 }
 
 /** Says "Rest" on an empty day, and offers to add something. On a phone a day with sessions has that in its menus. */
-function DayEnd({ day, isEmpty, isFull, onAdd }: { day: number; isEmpty: boolean; isFull: boolean; onAdd?(day: number): void }) {
+function DayEnd({ day, isEmpty, hasMenu, isFull, onAdd }: { day: number; isEmpty: boolean; hasMenu: boolean; isFull: boolean; onAdd?(day: number): void }) {
+  if (!isEmpty && !onAdd) return null;
   return (
-    <Box sx={{ display: isEmpty ? "flex" : "none", gridColumn: 2, gridRow: 1, alignItems: "center", justifyContent: "space-between", [COLUMNS]: { display: "block", px: isEmpty ? 1 : 0 } }}>
-      {isEmpty && <Typography sx={{ color: "text.secondary" }}>Rest</Typography>}
-      {isFull && (
-        <Typography variant="body2" sx={{ color: "text.secondary", px: 1, py: 1 }}>
-          This day is full
+    <Box
+      sx={{
+        gridColumn: 2,
+        display: hasMenu ? "none" : "flex",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        [COLUMNS]: { display: "flex", flexDirection: "column", alignItems: "stretch", flex: 1 },
+      }}
+    >
+      {isEmpty && (
+        <Typography variant="body2" sx={{ flex: 1, display: "flex", alignItems: "center", gap: 1, color: "text.secondary", pl: 1, [COLUMNS]: { pl: 0, flexDirection: "column", justifyContent: "center" } }}>
+          <RestIcon sx={{ fontSize: 18, [COLUMNS]: { fontSize: 24 } }} />
+          Rest
         </Typography>
       )}
+      {isFull && <Typography variant="body2" sx={{ color: "text.secondary", p: 1 }}>This day is full</Typography>}
       {onAdd && !isFull && (
-        <>
-          <IconButton aria-label={`Add to ${dayName(day)}`} onClick={() => onAdd(day)} sx={{ [COLUMNS]: { display: "none" } }}>
-            <AddIcon />
-          </IconButton>
-          <Button fullWidth color="inherit" startIcon={<AddIcon />} aria-label={`Add to ${dayName(day)}`} onClick={() => onAdd(day)} sx={{ display: "none", color: "text.secondary", px: 1, [COLUMNS]: { display: "flex" } }}>
-            Add
-          </Button>
-        </>
+        <Button startIcon={<AddIcon />} aria-label={`Add to ${dayName(day)}`} onClick={() => onAdd(day)} sx={{ px: 1.5, [COLUMNS]: { border: "1px dashed", borderColor: "divider", borderRadius: 2.5 } }}>
+          Add
+        </Button>
       )}
     </Box>
   );

@@ -22,7 +22,7 @@ import { useStore } from "@/lib/store";
 import type { RecordSet } from "@/lib/totals";
 import { effortsOf, formatSet, MEASURES, type Saved } from "@/lib/training";
 import { formatMinutes } from "@/lib/units";
-import { TOUCH_TARGET } from "@/theme";
+import { rowAction, TOUCH_TARGET } from "@/theme";
 
 export function WorkoutDetail() {
   const { id } = useParams();
@@ -68,7 +68,7 @@ function EntrySummary({ workout, entry, records }: { workout: Workout; entry: Wo
   const isInParts = sets.length > 1 && whole && !others.length;
   return (
     <Card>
-      <ButtonBase component={Link} to={`/progress/${entry.exerciseId}`} sx={{ width: "100%", minHeight: TOUCH_TARGET, px: 2, pt: 1.5, pb: 0.5, gap: 1, justifyContent: "space-between", textAlign: "left", color: "text.primary" }}>
+      <ButtonBase component={Link} to={`/progress/${entry.exerciseId}`} sx={{ ...rowAction, width: "100%", minHeight: TOUCH_TARGET, gap: 1, justifyContent: "space-between", textAlign: "left", color: "text.primary" }}>
         <Typography variant="h3" component="h2">
           {name}
         </Typography>

@@ -1,4 +1,7 @@
 import AddIcon from "@mui/icons-material/AddRounded";
+import RunIcon from "@mui/icons-material/DirectionsRunRounded";
+import ExpandIcon from "@mui/icons-material/ExpandMoreRounded";
+import WorkoutIcon from "@mui/icons-material/FitnessCenterRounded";
 import MoreIcon from "@mui/icons-material/MoreVertRounded";
 import PlayIcon from "@mui/icons-material/PlayArrowRounded";
 import Box from "@mui/material/Box";
@@ -8,16 +11,17 @@ import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
 import { Group } from "@/components/Group";
-import { Section } from "@/components/Page";
 import { formatAgo } from "@/lib/dates";
 import { useMenu } from "@/lib/hooks";
 import { useNotify } from "@/lib/notify";
 import { useStartWorkout } from "@/lib/start";
 import { useStore } from "@/lib/store";
 import type { Saved } from "@/lib/training";
+import { rowAction } from "@/theme";
 import { exerciseCount } from "./TodayCards";
 
 const FROM_TODAY = { from: "/" };
@@ -34,32 +38,54 @@ export function RoutineList({ skip, without }: ListProps) {
   const { routines, active } = useStore();
   const { startEmpty, startRun } = useStartWorkout();
   const others = routines.filter((r) => !skip.includes(r.id));
-  const title = !others.length && !active ? "Something else" : skip.length ? "Other routines" : "Your routines";
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
   return (
-    <Section title={title}>
+    <Box component="section" aria-label="More workouts" sx={{ display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {others.length > 0 && (
-        <Group>
-          {others.map((routine) => (
-            <RoutineRow key={routine.id} routine={routine} />
-          ))}
-        </Group>
+        <>
+          <ButtonBase
+            aria-expanded={expanded}
+            aria-controls={listId}
+            sx={{ ...rowAction, minHeight: 52, gap: 1, justifyContent: "flex-start", textAlign: "left", fontWeight: 600 }}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {skip.length ? "Other routines" : "Your routines"}
+            <Typography component="span" aria-hidden variant="body2" sx={{ ml: "auto", color: "text.secondary", fontWeight: 600 }}>{others.length}</Typography>
+            <ExpandIcon sx={{ color: "text.secondary", transform: expanded ? "rotate(180deg)" : undefined }} />
+          </ButtonBase>
+          <div hidden={!expanded} id={listId}>
+            <Group>
+              {others.map((routine) => (
+                <RoutineRow key={routine.id} routine={routine} />
+              ))}
+            </Group>
+          </div>
+        </>
       )}
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+      <Box sx={{
+        display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1,
+        "& > .MuiButton-root": {
+          flex: { xs: "1 1 5rem", sm: "0 1 auto" }, flexDirection: { xs: "column", sm: "row" },
+          justifyContent: { xs: "flex-start", sm: "center" }, px: { xs: 0, sm: 1.5 }, py: 1, gap: 0.75, color: "text.secondary",
+          fontSize: { xs: "0.8125rem", sm: "0.9375rem" }, lineHeight: 1.3,
+        },
+      }}>
         {!active && without !== "empty" && (
-          <Button variant="outlined" onClick={() => void startEmpty()}>
-            Start an empty workout
+          <Button aria-label="Start an empty workout" onClick={() => void startEmpty()}>
+            <WorkoutIcon fontSize="small" /> Empty workout
           </Button>
         )}
         {!active && without !== "run" && (
-          <Button variant="outlined" onClick={() => void startRun()}>
-            Log a run
+          <Button onClick={() => void startRun()}>
+            <RunIcon fontSize="small" /> Log a run
           </Button>
         )}
-        <Button variant="outlined" startIcon={<AddIcon />} component={Link} to="/routines/new" state={FROM_TODAY}>
-          New routine
+        <Button component={Link} to="/routines/new" state={FROM_TODAY}>
+          <AddIcon fontSize="small" /> New routine
         </Button>
       </Box>
-    </Section>
+    </Box>
   );
 }
 
@@ -81,7 +107,7 @@ function RoutineRow({ routine }: { routine: Saved<Routine> }) {
         onClick={tap}
         aria-disabled={canStart ? undefined : true}
         aria-label={`Start ${routine.name}`}
-        sx={{ flex: 1, minWidth: 0, minHeight: 72, justifyContent: "flex-start", gap: 2, pl: 2, pr: 1, py: 1, borderRadius: "inherit", textAlign: "left", "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
+        sx={{ ...rowAction, flex: 1, minWidth: 0, minHeight: 72, justifyContent: "flex-start", gap: 2, textAlign: "left" }}
       >
         <Box sx={{ flexShrink: 0, display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: "50%", ...(canStart ? { bgcolor: "tonal.main", color: "tonal.contrastText" } : { bgcolor: "surface.control", color: "text.secondary" }) }}>
           <PlayIcon />

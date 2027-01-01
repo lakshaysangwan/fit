@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import DoneIcon from "@mui/icons-material/CheckCircleRounded";
 import DragIcon from "@mui/icons-material/DragIndicatorRounded";
+import EditIcon from "@mui/icons-material/EditOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -15,13 +16,14 @@ import type { Dragged } from "./WeekDnd";
 /** The focus follows a moved session by this id. */
 export const moveButtonId = ({ day, index }: Place) => `move-${day}-${index}`;
 
-const shape = { minHeight: 56, borderRadius: 3, bgcolor: "surface.control" } as const;
-const name = { fontWeight: 600, overflowWrap: "anywhere" } as const;
+const shape = { minHeight: 56, borderRadius: 2.5, bgcolor: "background.default" } as const;
+const name = { fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" } as const;
 
 interface Props {
   item: AgendaItem;
   title: string;
   detail?: string;
+  editFrom?: string;
   /** False while something is dragged that cannot go to this day. */
   canDrop: boolean;
   menu?: ReactNode;
@@ -32,8 +34,23 @@ interface Props {
 export function SessionBlock({ item, title, ...props }: Props) {
   if (item.place) return <OpenBlock {...props} item={item} place={item.place} title={title} />;
   return (
-    <ButtonBase component={Link} to={`/history/${item.workoutId}`} sx={{ ...shape, display: "flex", justifyContent: "flex-start", gap: 1, width: "100%", px: 1, py: 0.75, textAlign: "left" }}>
-      <DoneIcon color="primary" titleAccess="Done" />
+    <ButtonBase
+      component={Link}
+      to={`/history/${item.workoutId}`}
+      sx={{
+        ...shape,
+        justifyContent: "flex-start",
+        gap: 1,
+        width: "100%",
+        px: 1.5,
+        py: 1,
+        textAlign: "left",
+        bgcolor: "tonal.main",
+        color: "tonal.contrastText",
+        "@media (hover: hover)": { "&:hover": { bgcolor: "tonal.dark" } },
+      }}
+    >
+      <DoneIcon fontSize="small" titleAccess="Done" />
       <Typography component="span" sx={name}>
         {title}
       </Typography>
@@ -41,7 +58,7 @@ export function SessionBlock({ item, title, ...props }: Props) {
   );
 }
 
-function OpenBlock({ item, place, title, detail, canDrop, menu, onMove }: Props & { place: Place }) {
+function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom }: Props & { place: Place }) {
   const data: Dragged = { from: place, routineId: item.routineId ?? "", name: title };
   const { attributes, listeners, isDragging, setNodeRef, setActivatorNodeRef } = useDraggable({ id: `session:${item.key}`, data });
   const { isOver, setNodeRef: setDropRef } = useDroppable({ id: `on:${item.key}`, data: { to: place }, disabled: !canDrop });
@@ -68,36 +85,56 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove }: Props 
         ...(isOpen && { border: "1.5px dashed", borderColor: "surface.outlineStrong" }),
         // Where a dropped session will go: in front of this one.
         ...(isOver && !isDragging && { boxShadow: (theme) => `0 -3px 0 ${theme.vars!.palette.primary.main}` }),
-        [COLUMNS]: { flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch", minHeight: 88 },
+        [COLUMNS]: { flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch", minHeight: 112, pt: 0.5 },
       }}
     >
-      <Box sx={{ flex: "1 1 8rem", minWidth: 0, display: "flex", alignItems: "center", [COLUMNS]: { flexBasis: "auto", alignItems: "flex-start" } }}>
+      <Box sx={{ flex: "1 1 7.5rem", minWidth: 0, display: "flex", alignItems: "center", [COLUMNS]: { flexBasis: "auto", alignItems: "flex-start" } }}>
         {/* A real button: on any other element ButtonBase claims the Space key, and dragging by keyboard never starts. */}
         <ButtonBase
           ref={setActivatorNodeRef}
           {...attributes}
           aria-label={`Drag ${now}`}
-          sx={{ alignSelf: "stretch", flexShrink: 0, width: 28, minHeight: 48, borderRadius: 2, color: "text.secondary", cursor: "grab" }}
+          sx={{ alignSelf: "stretch", flexShrink: 0, width: 28, minHeight: 48, borderRadius: 2, color: "text.secondary", cursor: "grab", "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
         >
           <DragIcon fontSize="small" />
         </ButtonBase>
-        <Box sx={{ minWidth: 0, py: 1, pr: 1 }}>
-          <Typography component="h3" sx={{ ...name, lineHeight: 1.3, [COLUMNS]: { pt: 0.75 } }}>
-            {title}
-          </Typography>
-          {(isOpen || detail) && (
-            <Typography variant="body2" sx={{ color: "text.secondary" }}>
-              {isOpen ? "Still open" : detail}
-            </Typography>
-          )}
-        </Box>
+        {editFrom ? (
+          <ButtonBase
+            component={Link}
+            draggable={false}
+            to={`/routines/${item.routineId}`}
+            state={{ from: editFrom }}
+            aria-label={`Edit ${title} routine for all days`}
+            sx={{ flex: 1, minWidth: 0, minHeight: 48, display: "block", textAlign: "left", borderRadius: 2, "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
+          >
+            <SessionName title={title} detail={isOpen ? "Still open" : detail} editable />
+          </ButtonBase>
+        ) : (
+          <SessionName title={title} detail={detail} />
+        )}
       </Box>
-      <Box sx={{ flexShrink: 0, ml: "auto", display: "flex", alignItems: "center" }}>
-        <Button id={moveButtonId(place)} color="inherit" aria-label={`Move ${now}`} onClick={() => onMove(place)} sx={{ minWidth: 48, px: 1 }}>
+      <Box sx={{ flexShrink: 0, ml: "auto", display: "flex", alignItems: "center", [COLUMNS]: { ml: 0, justifyContent: "space-between", px: 0.5 } }}>
+        <Button id={moveButtonId(place)} aria-label={`Move ${now}`} onClick={() => onMove(place)} sx={{ minWidth: 48, px: 1 }}>
           Move
         </Button>
         {menu}
       </Box>
+    </Box>
+  );
+}
+
+function SessionName({ title, detail, editable }: { title: string; detail?: string; editable?: boolean }) {
+  return (
+    <Box sx={{ minWidth: 0, py: 0.75, pr: 0.75, pl: 0.25 }}>
+      <Typography component="h3" sx={name}>
+        {title}
+        {editable && <EditIcon sx={{ color: "text.secondary", ml: 0.5, fontSize: 15, verticalAlign: "text-bottom" }} />}
+      </Typography>
+      {detail && (
+        <Typography variant="body2" sx={{ color: "text.secondary", overflowWrap: "anywhere" }}>
+          {detail}
+        </Typography>
+      )}
     </Box>
   );
 }

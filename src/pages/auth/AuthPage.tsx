@@ -1,20 +1,14 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import useMediaQuery from "@mui/material/useMediaQuery";
 import { useEffect, useRef, type ReactNode } from "react";
 import { APP_NAME } from "@shared/app";
-import { Figure } from "@/components/Figure";
-import { PlateBars } from "@/components/PlateBars";
 import { useTitle } from "@/lib/hooks";
 import { WIDE } from "@/theme";
 
-const GUTTER = "16px";
-
-/** Everything outside the app itself: what the app is on one side, one thing to do on the other. */
+/** Keep authentication in the same place as people move between steps. */
 export function AuthPage({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
   useTitle(title);
   const heading = useRef<HTMLHeadingElement>(null);
-  // These screens replace each other, which would leave a keyboard or screen reader with nothing in focus.
   useEffect(() => {
     if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
   }, [title]);
@@ -23,18 +17,30 @@ export function AuthPage({ title, intro, children }: { title: string; intro?: Re
       sx={{
         minHeight: "100dvh",
         display: "grid",
-        gridTemplateColumns: { xs: "minmax(0, 1fr)", [WIDE]: "minmax(0, 1fr) minmax(0, 1fr)" },
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", [WIDE]: "minmax(0, 1.1fr) minmax(0, 1fr)" },
         alignContent: { xs: "start", [WIDE]: "stretch" },
-        gap: 3,
-        p: GUTTER,
-        pt: `max(${GUTTER}, env(safe-area-inset-top))`,
-        pb: `max(${GUTTER}, env(safe-area-inset-bottom))`,
+        bgcolor: "background.paper",
+        p: { [WIDE]: 2.5 },
       }}
     >
       <BrandPanel />
-      <Box component="main" sx={{ width: "100%", maxWidth: 420, mx: "auto", alignSelf: "center", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
-        <Box sx={{ mb: 0.5 }}>
-          {/* Doubled, to win over the ring every other title gets: here the focus also lands on it when the page opens. */}
+      <Box
+        component="main"
+        sx={{
+          width: "100%",
+          maxWidth: 480,
+          mx: "auto",
+          px: { xs: 3, sm: 5 },
+          pt: { xs: 4, [WIDE]: 6 },
+          pb: "max(24px, env(safe-area-inset-bottom))",
+          alignSelf: "center",
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr)",
+          gap: 1.5,
+          "& > .MuiButton-text": { justifySelf: "center" },
+        }}
+      >
+        <Box sx={{ mb: 2 }}>
           <Typography ref={heading} variant="h1" tabIndex={-1} sx={{ "&&:focus-visible": { outline: "none" } }}>
             {title}
           </Typography>
@@ -46,55 +52,38 @@ export function AuthPage({ title, intro, children }: { title: string; intro?: Re
   );
 }
 
-const TAGLINE = "Every set and run, remembered.";
-
-/**
- * Shows what the app is for instead of describing it. Low on a phone, so the form starts above the fold. A green card in
- * both modes, so what is inside takes the dark colours.
- */
 function BrandPanel() {
-  const isWide = useMediaQuery((theme) => theme.breakpoints.up(WIDE));
   return (
     <Box
       component="header"
-      data-theme="dark"
       sx={{
-        display: "grid",
-        alignContent: "space-between",
-        gap: { xs: 1.5, [WIDE]: 4 },
-        p: { xs: 2.5, [WIDE]: 6 },
-        borderRadius: 7,
-        bgcolor: "hero.main",
-        color: "hero.contrastText",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        minHeight: { xs: "clamp(116px, 24dvh, 240px)", [WIDE]: 540 },
+        gap: 4,
+        px: { xs: 3, [WIDE]: "4vw" },
+        pt: { xs: "max(24px, env(safe-area-inset-top))", [WIDE]: "4vw" },
+        pb: { xs: 3, [WIDE]: "4vw" },
+        borderRadius: { [WIDE]: 5 },
+        bgcolor: "#081c16",
+        color: "#fff",
+        backgroundImage: "linear-gradient(180deg, rgba(4,17,12,.48), transparent 40%, transparent 50%, rgba(3,17,12,.94)), url(/training.webp)",
+        backgroundSize: "cover",
+        backgroundPosition: "50% 53%",
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-        <Box component="img" src="/icon.svg" alt="" sx={{ width: { xs: 40, [WIDE]: 48 }, height: { xs: 40, [WIDE]: 48 } }} />
-        <Box>
-          <Typography variant="h2" component="p">
-            {APP_NAME}
-          </Typography>
-          {!isWide && <Typography variant="body2">{TAGLINE}</Typography>}
-        </Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, fontSize: "1.875rem", fontWeight: 800, letterSpacing: "-0.045em" }}>
+        <Box component="img" src="/icon.svg" alt="" width={40} height={40} />
+        {APP_NAME}
       </Box>
-      <SampleSet size={isWide ? "numeralXL" : "numeralL"} />
-      {isWide && (
-        <Typography variant="display" component="p">
-          {TAGLINE}
+      <Box sx={{ display: { xs: "none", [WIDE]: "block" } }}>
+        <Typography component="p" sx={{ fontSize: "clamp(2.5rem, 4.6vw, 5rem)", lineHeight: 1.02, fontWeight: 750, letterSpacing: "-0.055em" }}>
+          Pick up where<br />you left off.
         </Typography>
-      )}
-    </Box>
-  );
-}
-
-/** Only a picture of the app, so it is left out for screen readers. */
-function SampleSet({ size }: { size: "numeralXL" | "numeralL" }) {
-  return (
-    <Box aria-hidden sx={{ display: "flex", flexDirection: { [WIDE]: "column" }, flexWrap: { xs: "wrap", [WIDE]: "nowrap" }, alignItems: { xs: "flex-end", [WIDE]: "flex-start" }, justifyContent: "space-between", columnGap: 2, rowGap: 1 }}>
-      <Figure label="Bench press" value="72.5 kg × 8" size={size} quiet="hero.secondary" />
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, color: "record.text", fontWeight: 600 }}>
-        <PlateBars bars={["done", "done", "record"]} />
-        New record
+        <Typography sx={{ mt: 2, maxWidth: "36ch", fontSize: "1.125rem", color: "#e2eee8" }}>
+          Fit remembers your weights, reps and runs, even when you train offline.
+        </Typography>
       </Box>
     </Box>
   );

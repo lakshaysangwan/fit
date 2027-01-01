@@ -4,7 +4,7 @@ import type { Routine, Workout } from "@shared/schemas";
 import { newId } from "./editing";
 import { useStore } from "./store";
 import { RUN_OUTDOORS, RUN_TREADMILL } from "./templates";
-import { effortsOf, formatSet, lastSession, planSets, type Saved } from "./training";
+import { lastSession, planSets, type Saved } from "./training";
 
 type PlannedExercises = { exerciseId: string; sets: number }[];
 
@@ -18,7 +18,7 @@ export const runsOnTreadmill = (finished: Saved<Workout>[]) =>
   (lastSession(finished, RUN_TREADMILL)?.at ?? 0) > (lastSession(finished, RUN_OUTDOORS)?.at ?? 0);
 
 /** What was done the last time, which is what a new workout starts from. */
-function useLastTime() {
+export function useLastTime() {
   const { finished, exerciseOf } = useStore();
   return useCallback(
     (exerciseId: string, routineId: string | null) => {
@@ -29,21 +29,6 @@ function useLastTime() {
     },
     [finished, exerciseOf],
   );
-}
-
-/** Last time's numbers in a few words: the first set, or the whole run. Null when there was no last time. */
-export function useLastTimeText() {
-  const { finished, exerciseOf, settings } = useStore();
-  const lastTime = useLastTime();
-  return (exerciseId: string, routineId: string | null): string | null => {
-    const last = lastTime(exerciseId, routineId);
-    const workout = finished.find((w) => w.startedAt === last?.at);
-    if (!workout) return null;
-    const { metric } = exerciseOf(exerciseId);
-    const [effort] = effortsOf([workout], exerciseId, metric);
-    // The top speed would make the line too long for a phone.
-    return effort ? formatSet({ ...effort, topSpeedMPerH: null }, metric, settings) : null;
-  };
 }
 
 /** Turns a list of exercises into workout entries, each filled in from the last time it was done. */

@@ -11,28 +11,20 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
-import { Link } from "react-router";
 import { DAYS_IN_WEEK } from "@shared/plan";
-import { toFields } from "@/lib/dates";
 import { useSheet } from "@/lib/hooks";
 import { changeThisWeek } from "@/lib/planning";
 import { useSavePlan, useWeek } from "@/lib/useWeek";
 import { catchUp, isLateIn, isSamePlace, skipMissed, type Days, type Place, type Session, type Week } from "@/lib/week";
 import { dayName, noDayLeftText, stillOpenText, tooManyText, wasText, whenText } from "@/lib/weekText";
-import { WEEK_PATH } from "./layout";
-
-const ASKED_KEY = "fit.open-sessions-asked";
-
-/** Whether the person already said today that they will choose the days themselves. Asking twice a day would be nagging. */
-export const wasAskedToday = (now: number): boolean => localStorage.getItem(ASKED_KEY) === toFields(now).date;
 
 /** Sessions of earlier days that are still open, and what can be done about them. Nothing when there are none. */
-export function OpenSessions({ inWeek = false }: { inWeek?: boolean }) {
+export function OpenSessions() {
   const { now, sources, week, nameOf } = useWeek();
   const savePlan = useSavePlan();
   const sheet = useSheet("catch-up");
   const open = week.sessions.filter((s) => s.status === "missed");
-  if (!open.length || (!inWeek && wasAskedToday(now))) return null;
+  if (!open.length) return null;
   const isOne = open.length === 1;
   const use = (days: Days) => {
     sheet.hide();
@@ -40,23 +32,20 @@ export function OpenSessions({ inWeek = false }: { inWeek?: boolean }) {
   };
   const skip = () => void savePlan(changeThisWeek(sources, skipMissed(week), now), "Skipped for this week");
   return (
-    <Card component="section" aria-labelledby="open-sessions" sx={{ p: 2, border: 1, borderColor: "divider" }}>
-      <Typography id="open-sessions" variant="h3" component="h2">
-        {stillOpenText(open, nameOf)}
-      </Typography>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1.5 }}>
-        You can still fit {isOne ? "it" : "them"} in this week.
-      </Typography>
+    <Card component="section" aria-labelledby="open-sessions" sx={{ p: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
+      <Box sx={{ flex: "1 1 20rem", minWidth: 0, overflowWrap: "anywhere" }}>
+        <Typography id="open-sessions" variant="h3" component="h2">
+          {stillOpenText(open, nameOf)}
+        </Typography>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          Preview a new schedule or move individual workouts below.
+        </Typography>
+      </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="contained" color="tonal" onClick={sheet.show}>
           {isOne ? "Move it" : "Move them"}
         </Button>
         <Button variant="outlined" onClick={skip}>{isOne ? "Skip it" : "Skip them"}</Button>
-        {!inWeek && (
-          <Button variant="outlined" component={Link} to={WEEK_PATH} onClick={() => localStorage.setItem(ASKED_KEY, toFields(now).date)}>
-            Choose {isOne ? "the day" : "days"} myself
-          </Button>
-        )}
       </Box>
       <Dialog open={sheet.open} onClose={sheet.hide} fullWidth maxWidth="xs" aria-labelledby="catch-up-title">
         <NewOrder week={week} now={now} nameOf={nameOf} onUse={use} onBack={sheet.hide} />

@@ -1,6 +1,7 @@
 import CalendarIcon from "@mui/icons-material/CalendarMonthOutlined";
 import CalendarFilledIcon from "@mui/icons-material/CalendarMonthRounded";
 import FitnessIcon from "@mui/icons-material/FitnessCenterRounded";
+import HistoryIcon from "@mui/icons-material/HistoryRounded";
 import HomeIcon from "@mui/icons-material/HomeOutlined";
 import HomeFilledIcon from "@mui/icons-material/HomeRounded";
 import ChartIcon from "@mui/icons-material/InsertChartOutlined";
@@ -18,17 +19,19 @@ import { useRest } from "@/lib/rest";
 import { useScrollMemory } from "@/lib/scroll";
 import { useStore } from "@/lib/store";
 import { formatDuration } from "@/lib/units";
-import { RAIL_WIDTH, WIDE } from "@/theme";
+import { APP_NAME } from "@shared/app";
+import { RAIL_EXPANDED, RAIL_WIDTH, WIDE } from "@/theme";
 import { UpdateNotice } from "./UpdateNotice";
 
 const TABS = [
   { to: "/", label: "Today", Icon: HomeIcon, ActiveIcon: HomeFilledIcon },
-  { to: "/history", label: "History", Icon: CalendarIcon, ActiveIcon: CalendarFilledIcon },
+  { to: "/week", label: "Week", Icon: CalendarIcon, ActiveIcon: CalendarFilledIcon },
+  { to: "/history", label: "History", Icon: HistoryIcon, ActiveIcon: HistoryIcon },
   { to: "/progress", label: "Progress", Icon: ChartIcon, ActiveIcon: ChartFilledIcon },
   { to: "/settings", label: "Settings", Icon: SettingsIcon, ActiveIcon: SettingsFilledIcon },
 ];
 /** Pages that take the whole phone screen, where the navigation would only be in the way. */
-const FULL_SCREEN = /^\/(workout|week|routines\/.+|history\/.+\/edit)$/;
+const FULL_SCREEN = /^\/(workout|routines\/.+|history\/.+\/edit)$/;
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -44,7 +47,9 @@ export function AppShell() {
           flexShrink: 0,
           display: "flex",
           flexDirection: { xs: "column-reverse", [WIDE]: "column" },
-          width: { [WIDE]: RAIL_WIDTH },
+          width: { [WIDE]: 96 },
+          [RAIL_EXPANDED]: { width: RAIL_WIDTH },
+          overflowY: { [WIDE]: "auto" },
           bgcolor: { [WIDE]: "surface.nav" },
           borderRight: { [WIDE]: 1 },
           borderColor: { [WIDE]: "divider" },
@@ -103,10 +108,9 @@ function usePageMessages(): void {
   useEffect(() => clear, [clear]);
 }
 
-/** Grows with the phone's text size only as far as four labels fit side by side. */
-const NAV_TEXT = "min(0.75rem, 17px)";
+const NAV_TEXT = "min(0.75rem, 3.45vw, 15px)";
 
-/** A bar at the bottom of a phone, a rail at the side of a wide screen. */
+/** Phone tabs, a compact rail on tablets and full labels alongside icons on desktop. */
 function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
   return (
     <Box
@@ -115,15 +119,22 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
       sx={{
         display: { xs: hiddenOnPhone ? "none" : "flex", [WIDE]: "flex" },
         flexDirection: { [WIDE]: "column" },
-        gap: { [WIDE]: 1.5 },
-        pt: { xs: 0, [WIDE]: 3 },
-        pb: { xs: "env(safe-area-inset-bottom)", [WIDE]: 0 },
+        flexShrink: 0,
+        gap: { [WIDE]: 0.75 },
+        px: { xs: 0.5, [WIDE]: 1.5 },
+        pt: { xs: 0.5, [WIDE]: 3 },
+        pb: { xs: "max(4px, env(safe-area-inset-bottom))", [WIDE]: 2 },
         bgcolor: "surface.nav",
         borderTop: { xs: 1, [WIDE]: 0 },
-        // Per width like the border itself, which would reset a plain colour.
         borderColor: { xs: "divider" },
       }}
     >
+      <Box sx={{ display: { xs: "none", [WIDE]: "flex" }, alignItems: "center", justifyContent: "center", gap: 1.25, mb: 3, [RAIL_EXPANDED]: { justifyContent: "start", pl: 1.5 } }}>
+        <Box component="img" src="/icon.svg" alt="" width={36} height={36} />
+        <Typography component="span" sx={{ display: "none", [RAIL_EXPANDED]: { display: "block" }, fontSize: "1.625rem", fontWeight: 800, letterSpacing: "-0.045em" }}>
+          {APP_NAME}
+        </Typography>
+      </Box>
       {TABS.map((tab) => (
         <NavTab key={tab.to} {...tab} />
       ))}
@@ -141,29 +152,33 @@ function NavTab({ to, label, Icon, ActiveIcon }: (typeof TABS)[number]) {
         flex: { xs: 1, [WIDE]: "none" },
         minWidth: 0,
         flexDirection: "column",
-        gap: 0.5,
-        py: 1.25,
+        gap: 0.25,
+        py: 1,
+        minHeight: 50,
+        borderRadius: 3,
         fontSize: NAV_TEXT,
         fontWeight: 500,
         color: "text.secondary",
-        "& .pill": { display: "grid", placeItems: "center", width: 64, height: 32, borderRadius: 999, transition: "background-color 150ms" },
-        // In px, like the pill around it.
-        "& svg": { fontSize: 24 },
+        transition: "background-color 150ms, color 150ms",
+        "& svg": { fontSize: 23 },
         "& .active-icon": { display: "none" },
-        "@media (hover: hover)": { "&:hover .pill": { bgcolor: "action.hover" } },
-        "&.active": { color: "text.primary", fontWeight: 700 },
-        "&.active .pill": { bgcolor: "tonal.main", color: "tonal.contrastText" },
+        "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } },
+        "&.active": { color: "primary.main", fontWeight: 700, bgcolor: "tonal.main" },
         "&.active .icon": { display: "none" },
         "&.active .active-icon": { display: "block" },
+        [RAIL_EXPANDED]: {
+          flexDirection: "row",
+          justifyContent: "flex-start",
+          gap: 1.75,
+          px: 2,
+          fontSize: "min(0.975rem, 22px)",
+          "& svg": { fontSize: 22 },
+        },
       }}
     >
-      <span className="pill">
-        <Icon className="icon" />
-        <ActiveIcon className="active-icon" />
-      </span>
-      <Box component="span" sx={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {label}
-      </Box>
+      <Icon className="icon" />
+      <ActiveIcon className="active-icon" />
+      {label}
     </ButtonBase>
   );
 }
