@@ -5,6 +5,7 @@ import TextField from "@mui/material/TextField";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema, signupSchema, type User } from "@shared/schemas";
+import { FreshVersion } from "@/components/FreshVersion";
 import { GetApp } from "@/components/GetApp";
 import { GuestNotice, GuestStart } from "@/components/GuestStart";
 import { PasswordField } from "@/components/PasswordField";
@@ -90,6 +91,7 @@ export function Login() {
       </Otherwise>
       <GuestStart />
       <GetApp />
+      <FreshVersion />
     </AuthPage>
   );
 }
@@ -167,6 +169,7 @@ export function Signup() {
       )}
       <GuestStart />
       <GetApp />
+      <FreshVersion />
     </AuthPage>
   );
 }
