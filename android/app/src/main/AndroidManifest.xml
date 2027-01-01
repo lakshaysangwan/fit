@@ -18,6 +18,9 @@
         android:theme="@style/AppTheme.NoActionBar"
         android:usesCleartextTraffic="false">
 
+        <!-- The other half is public/.well-known/assetlinks.json. Together they let password managers share logins with the website. -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"

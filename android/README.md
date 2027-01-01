@@ -8,6 +8,8 @@
 
 You can also choose **Continue without an account**. Those workouts stay only on this phone, and uninstalling Fit or clearing its data deletes them for good. Create an account later to keep them.
 
+**Coming from 2.0.0:** sign in once more, and your synced workouts come back. Workouts logged in 2.0.0 without an account do not carry over.
+
 **Coming from version 1:** open the old app once while online and let it sync. Then install the new one over it and sign in again. Version 1 kept its data in the browser, and the new app keeps its own.
 
 Allow notifications when Fit asks at your first rest. The phone then rings when a rest is over, also when it is locked. Without them, the rest timer still works while Fit is on screen.
@@ -17,6 +19,8 @@ Fit looks for a newer version on GitHub at most once a day and tells you when th
 ## How it works
 
 The app holds the website's screens, packaged with [Capacitor](https://capacitorjs.com/docs/android). They come from the same code in `src/`, and talk to the same server. What the phone does differently is in two files: [native.android.ts](../src/lib/native.android.ts) and [update.android.ts](../src/lib/update.android.ts).
+
+The screens come from the app but are shown under the website's address. With the [website association](../public/.well-known/assetlinks.json), that lets a password manager offer the login saved for the website. Android keeps the app's data by address, so changing `server.hostname` in `capacitor.config.ts` would leave everyone's data behind.
 
 Requests leave from Android rather than from the page, so the server needs no exception for the app and the session cookie stays out of reach of the page's code.
 
