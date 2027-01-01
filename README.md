@@ -52,7 +52,7 @@ Set your own domain in [wrangler.jsonc](wrangler.jsonc): `routes`, `APP_ORIGIN` 
 
 ```sh
 npx wrangler login
-npx wrangler d1 create fit                       # put the printed id in wrangler.jsonc
+npx wrangler d1 create fit                       # replace the id in wrangler.jsonc with the printed one
 npx wrangler d1 migrations apply fit --remote
 npm run build && npx wrangler deploy
 npx wrangler secret put RESEND_API_KEY           # a Resend key for your domain

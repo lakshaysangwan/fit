@@ -17,8 +17,8 @@
     "binding": "ASSETS"
   },
   "d1_databases": [
-    // Replace the id with the one printed by: npx wrangler d1 create fit
-    { "binding": "DB", "database_name": "fit", "database_id": "REPLACE_ME", "migrations_dir": "migrations" }
+    // For your own copy, replace the id with the one printed by: npx wrangler d1 create fit
+    { "binding": "DB", "database_name": "fit", "database_id": "15862856-9478-4047-9d6a-626fa688f0c2", "migrations_dir": "migrations" }
   ],
   // namespace_id is any whole number that is unique in the Cloudflare account.
   "ratelimits": [
