@@ -9,7 +9,7 @@ import { AppShell } from "./components/AppShell";
 import { FirstDownload } from "./components/FirstDownload";
 import { GuestTransfer } from "./components/GuestTransfer";
 import { isGuest } from "./lib/guest";
-import { native } from "./lib/native";
+import { native } from "@/lib/native";
 import { useSession } from "./lib/session";
 import { StoreProvider } from "./lib/store";
 import { CheckEmail } from "./pages/auth/CheckEmail";
