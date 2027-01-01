@@ -146,9 +146,9 @@ export const theme = createTheme({
         // Digits keep one width, so a running clock or a changing weight does not shift around.
         body: { fontVariantNumeric: "tabular-nums", overscrollBehaviorY: "none" },
         a: { color: theme.vars!.palette.primary.main },
-        // AppShell focuses the title of a new page. The ring is for people who use a keyboard.
-        "h1:focus, h2:focus": { outline: "none" },
-        "h1:focus-visible, h2:focus-visible": { ...ring(theme), borderRadius: 4 },
+        // AppShell moves the focus to the title of a new page, for screen readers and so that Tab goes on from there. Nobody
+        // can act on a title, so it has no ring. Browsers would draw one after typing, such as when signing in.
+        'h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus': { outline: "none" },
         "@media (prefers-reduced-motion: reduce)": { "*, *::before, *::after": { animationDuration: "0.01ms !important", transitionDuration: "0.01ms !important" } },
       }),
     },

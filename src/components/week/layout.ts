@@ -1,6 +1,8 @@
 import type { Theme } from "@mui/material/styles";
 
 export const WEEK_PATH = "/week";
+/** The week that repeats. Without a plan: seven empty days to fill by hand. */
+export const BUILD_PATH = `${WEEK_PATH}?scope=every`;
 /** Ready-made weeks: the question, the choices, and a preview of each. */
 export const START_PATH = "/week/start";
 

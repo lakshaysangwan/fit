@@ -60,7 +60,7 @@ export function ResumeHero({ workout }: { workout: Saved<Workout> }) {
           <Typography sx={{ flex: "1 1 auto", overflowWrap: "anywhere", fontWeight: 600 }}>
             {nextExercise ? `Next: ${exerciseOf(nextExercise).name}` : "Ready to finish"}
           </Typography>
-          {rest && <Typography>{rest.isOver ? "Rest is over" : `Rest ${formatDuration(rest.leftS)}`}</Typography>}
+          {rest && <Typography sx={{ typography: "numeralS" }}>{rest.isOver ? "Rest is over" : `Rest ${formatDuration(rest.leftS)}`}</Typography>}
         </Box>
       )}
       <ExerciseTable entries={workout.entries} />

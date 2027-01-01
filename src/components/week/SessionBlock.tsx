@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { AgendaItem, Place } from "@/lib/week";
 import { dayName } from "@/lib/weekText";
+import { WIDE } from "@/theme";
 import { COLUMNS } from "./layout";
 import type { Dragged } from "./WeekDnd";
 
@@ -94,7 +95,7 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
           ref={setActivatorNodeRef}
           {...attributes}
           aria-label={`Drag ${now}`}
-          sx={{ alignSelf: "stretch", flexShrink: 0, width: 28, minHeight: 48, borderRadius: 2, color: "text.secondary", cursor: "grab", "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
+          sx={{ alignSelf: "stretch", flexShrink: 0, width: { xs: 40, [WIDE]: 28 }, minHeight: 48, borderRadius: 2, color: "text.secondary", cursor: "grab", "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
         >
           <DragIcon fontSize="small" />
         </ButtonBase>

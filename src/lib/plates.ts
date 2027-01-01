@@ -110,3 +110,48 @@ export function sideInWords(weightG: number, bar: number, unit: WeightUnit, size
   const { perSide, leftoverG } = platesFor(weightG, bar, unit, sizes);
   return perSide.length && leftoverG === 0 ? perSide.map((plate) => plate.toLocaleString()).join(" + ") : null;
 }
+
+/** From a light tint for the lightest plate to red for the heaviest, as red, green and blue. */
+const SCALE = [
+  [255, 246, 220],
+  [255, 200, 104],
+  [240, 128, 60],
+  [198, 40, 40],
+] as const;
+/** Pure black and white: of these two, one always reads well, whatever the colour behind it. */
+const INK = { dark: "#000000", light: "#ffffff" };
+
+const hex = (channels: number[]) => `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
+/** How light a colour looks, from 0 to 1, as WCAG defines it. */
+function luminanceOf(channels: number[]): number {
+  const [red, green, blue] = channels.map((channel) => channel / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+/** Where black and white stand out equally well. */
+const MIDDLE_LUMINANCE = Math.sqrt(1.05 * 0.05) - 0.05;
+
+/** The colour of a plate by its place among the sizes in use, so that a size someone added gets one too. */
+export function plateColor(size: number, sizes: readonly number[]): { fill: string; ink: string } {
+  const heavier = sizes.filter((other) => other > size).length;
+  const place = sizes.length > 1 ? 1 - heavier / (sizes.length - 1) : 1;
+  const at = Math.max(0, place) * (SCALE.length - 1);
+  const from = Math.min(Math.floor(at), SCALE.length - 2);
+  const channels = SCALE[from]!.map((channel, i) => Math.round(channel + (SCALE[from + 1]![i]! - channel) * (at - from)));
+  return { fill: hex(channels), ink: luminanceOf(channels) > MIDDLE_LUMINANCE ? INK.dark : INK.light };
+}
+
+/** How a number of plates is split over a bar: "3 on each side". Null without a bar, where nobody can tell. */
+export function splitInWords(plates: number, hasBar: boolean): string | null {
+  if (!hasBar || plates < 1) return null;
+  if (plates === 1) return "on one side";
+  const less = Math.floor(plates / 2);
+  return plates % 2 ? `${less + 1} on one side and ${less} on the other` : `${less} on each side`;
+}
+
+/** "6 plates in total, 3 on each side" */
+export function countInWords(plates: number, hasBar: boolean): string {
+  if (plates < 1) return "Count the plates on all sides together.";
+  const total = `${plates} ${plates === 1 ? "plate" : "plates"} in total`;
+  return [total, splitInWords(plates, hasBar)].filter(Boolean).join(", ");
+}

@@ -8,14 +8,15 @@ import MenuItem from "@mui/material/MenuItem";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Routine } from "@shared/schemas";
 import { Page } from "@/components/Page";
 import { RoutinePicker, RoutineTray } from "@/components/week/AddRoutine";
+import { GoalQuestion } from "@/components/week/Goals";
 import { OpenSessions } from "@/components/week/CatchUp";
 import { DayDialog } from "@/components/week/DayDialog";
-import { START_PATH, WEEK_PATH } from "@/components/week/layout";
+import { BUILD_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
 import { exerciseCount } from "@/components/week/TodayCards";
 import { WeekBoard } from "@/components/week/WeekBoard";
 import { useMenu, useSheet } from "@/lib/hooks";
@@ -30,37 +31,58 @@ import { dateOfDay, dayName, weekRange } from "@/lib/weekText";
 
 const SCOPE_PARAM = "scope";
 const MAX_WIDTH = 1280;
-const pathOf = (scope: Scope) => (scope === "every" ? `${WEEK_PATH}?${SCOPE_PARAM}=every` : WEEK_PATH);
+const pathOf = (scope: Scope) => (scope === "every" ? BUILD_PATH : WEEK_PATH);
 
 export function WeekPage() {
   const [params, setParams] = useSearchParams();
   const editor = useWeekEditor(params.get(SCOPE_PARAM) === "every" ? "every" : "this");
   const { scope, hasPlan, now } = editor;
   const setScope = (next: Scope | null) => next && setParams(next === "every" ? { [SCOPE_PARAM]: next } : {}, { replace: true });
-  // Keep building the repeating plan after the first addition, including a trip to the routine editor.
-  useEffect(() => {
-    if (!hasPlan && params.get(SCOPE_PARAM) !== "every" && !params.has("sheet")) {
-      setParams({ [SCOPE_PARAM]: "every" }, { replace: true });
-    }
-  }, [hasPlan, params, setParams]);
+  // The address says that a week is being built by hand, so that it goes on after a trip to the routine editor.
+  const view = hasPlan ? "week" : params.get(SCOPE_PARAM) === "every" ? "building" : "setup";
+  useTitleFocus(view);
+  if (view === "setup") {
+    return (
+      <Page title="Your week" maxWidth={900}>
+        <GoalQuestion title="Plan your week" />
+      </Page>
+    );
+  }
   return (
     <Page
       title="Your week"
       subtitle={scope === "this" ? weekRange(now) : "Repeating schedule"}
+      back={view === "building" ? WEEK_PATH : undefined}
       maxWidth={MAX_WIDTH}
       action={
-        <Button variant={hasPlan ? "outlined" : "contained"} startIcon={<TemplatesIcon />} component={Link} to={START_PATH} sx={{ px: 1.5 }}>
-          Templates
-        </Button>
+        view === "week" && (
+          <Button variant="outlined" startIcon={<TemplatesIcon />} component={Link} to={START_PATH} sx={{ px: 1.5 }}>
+            Templates
+          </Button>
+        )
       }
     >
       {hasPlan && <WeekScope editor={editor} onChange={setScope} />}
       <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>{explain(editor)}</Typography>
       {scope === "this" && <OpenSessions />}
       <EditableWeek editor={editor} />
-      <WeekActions editor={editor} />
+      <WeekActions editor={editor} onRemoved={() => setScope("this")} />
     </Page>
   );
+}
+
+/** The setup and the empty week share an address, so AppShell does not see a new page when one takes the place of the other. */
+function useTitleFocus(view: "week" | "building" | "setup"): void {
+  const shown = useRef(view);
+  useEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    // The first session turns the empty week into a normal one, and the person goes on where they were.
+    const title = view === "week" ? null : document.querySelector<HTMLElement>("main h1");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus();
+  }, [view]);
 }
 
 function WeekScope({ editor: { scope, agenda }, onChange }: { editor: WeekEditor; onChange(value: Scope | null): void }) {
@@ -97,7 +119,7 @@ function WeekScope({ editor: { scope, agenda }, onChange }: { editor: WeekEditor
 /** Says which week is being changed and what that does to the other one. */
 function explain({ scope, hasPlan, week }: WeekEditor): string {
   const hasOwnOrder = !followsPlan(week);
-  if (!hasPlan) return "Add a workout to each training day or start with a template. Leave rest days empty.";
+  if (!hasPlan) return "Add a workout to each training day. Leave rest days empty.";
   if (scope === "this") return hasOwnOrder ? "Your changes apply this week only. Your regular plan resumes on Monday." : "Schedule changes here apply to this week only.";
   if (hasOwnOrder) return "Your regular plan repeats from Monday. This week keeps its changes.";
   return "Schedule changes start today and repeat every week.";
@@ -222,13 +244,13 @@ function SessionMenu({ item, editor, title, onAdd }: { item: AgendaItem; editor:
   );
 }
 
-function WeekActions({ editor }: { editor: WeekEditor }) {
+function WeekActions({ editor, onRemoved }: { editor: WeekEditor; onRemoved(): void }) {
   const { scope, hasPlan, sources, week, now, savePlan } = editor;
   if (!hasPlan || (followsPlan(week) && scope === "this")) return null;
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
       {!followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
-      {scope === "every" && <Button color="error" onClick={() => void savePlan(stopPlan(sources, now), "Your week is removed. Your routines are still here")}>Remove my week</Button>}
+      {scope === "every" && <Button color="error" onClick={() => void savePlan(stopPlan(sources, now), "Your week is removed. Your routines are still here").then(onRemoved)}>Remove my week</Button>}
     </Box>
   );
 }

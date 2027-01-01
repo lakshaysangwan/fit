@@ -2,6 +2,7 @@ import AddIcon from "@mui/icons-material/AddRounded";
 import RemoveIcon from "@mui/icons-material/RemoveRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
+import type { Theme } from "@mui/material/styles";
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { TOUCH_TARGET } from "@/theme";
 
@@ -89,6 +90,15 @@ function StepButton({ name, icon, isDisabled, onStep }: { name: string; icon: Re
   );
 }
 
+/**
+ * The box being typed in is filled and has a thick edge, which can be seen from further away than a blinking cursor. Only
+ * the number counts: pressing − or + edits nothing. An outline takes no room, lies over the buttons, and stays when the
+ * system sets its own colours.
+ */
+export const whileEditing = {
+  "&:has(input:focus:not(:read-only))": { bgcolor: "tonal.main", borderColor: "primary.main", outline: "3px solid", outlineColor: (theme: Theme) => theme.vars!.palette.primary.main, outlineOffset: "-2px" },
+} as const;
+
 /** The frame around one thing to fill in: what it is, the number, and the buttons under it. */
 export function FieldBox({ caption, children, steppers }: { caption: ReactNode; children: ReactNode; steppers: ReactNode }) {
   return (
@@ -103,7 +113,7 @@ export function FieldBox({ caption, children, steppers }: { caption: ReactNode; 
         overflow: "hidden",
         border: 1,
         borderColor: "surface.outlineStrong",
-        "&:focus-within": { borderColor: "primary.main", boxShadow: (theme) => `inset 0 0 0 1px ${theme.vars!.palette.primary.main}` },
+        ...whileEditing,
       }}
     >
       {/* Takes what is left, so that numbers side by side stay level when one caption needs two lines. */}

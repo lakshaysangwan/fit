@@ -43,21 +43,64 @@ const day = (page: Page, name: string) => page.getByRole("listitem").filter({ ha
 test("a new person gets a week that starts today, and one undo takes it away again", async ({ page }) => {
   await member(page);
   await open(page, "/", at(THU));
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Weights \d/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Plan your week/ }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /Mon|Rest/ })).toHaveCount(0);
   await page.getByRole("link", { name: /^Weights \d/ }).click();
   await page.getByRole("link", { name: /Push, Pull, Legs/ }).click();
   await expect(page.getByText("You start with Legs tomorrow.")).toBeVisible();
   await page.getByRole("button", { name: "Use this week" }).click();
 
   // Monday and Wednesday were over before the week was made, so nothing is open from them.
-  await expect(page.getByRole("heading", { name: "Today" })).toBeFocused();
+  // There is nothing to do today, so the week itself is shown.
+  await expect(page.getByRole("heading", { level: 1, name: "Your week" })).toBeFocused();
   await expect(page.getByText("Your week is set")).toBeVisible();
+  await expect(day(page, "Friday").getByRole("heading", { name: "Legs" })).toBeVisible();
+  await expect(page.getByText(/still open/)).toHaveCount(0);
+  await tab(page, "Today").click();
   await expect(page.getByText("Next: Legs tomorrow.")).toBeVisible();
   await expect(page.getByText(/still open/)).toHaveCount(0);
 
+  await expect(page.getByRole("link", { name: /^Plan your week/ })).toHaveCount(0);
+});
+
+test("undoing a new week brings the setup back", async ({ page }) => {
+  await member(page);
+  await open(page, "/week/start/push-pull-legs", at(THU));
+  await page.getByRole("button", { name: "Use this week" }).click();
+  await expect(page.getByText("Your week is set")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("Plan your week")).toBeVisible();
-  await open(page, "/week", at(THU));
+  await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
+  await page.getByRole("link", { name: "Build my own week" }).click();
   await expect(page.getByRole("button", { name: /^Add Push/ })).toHaveCount(0);
+});
+
+test("building a week by hand can be left for the setup, and old links still work", async ({ page }) => {
+  await member(page);
+  await open(page, "/week/start", at(FRI));
+  await expect(page).toHaveURL(/\/week$/);
+  await page.getByRole("link", { name: "Build my own week" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your week" })).toBeFocused();
+  await expect(day(page, "Monday").getByText("Rest")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Templates" })).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
+  await open(page, "/week?scope=every", at(FRI));
+  await expect(day(page, "Monday").getByText("Rest")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
+});
+
+test("someone who removes their week gets the setup again and keeps their routines", async ({ page }) => {
+  await member(page, THREE_DAYS);
+  await open(page, "/week?scope=every", at(MON));
+  await page.getByRole("button", { name: "Remove my week" }).click();
+  await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
+  await page.getByRole("link", { name: "Build my own week" }).click();
+  await expect(page.getByRole("button", { name: /^Add Push/ })).toBeVisible();
+  await tab(page, "Today").click();
+  await expect(page.getByRole("link", { name: /^Plan your week/ })).toBeVisible();
 });
 
 test("the days of a ready-made week can be changed before it is used", async ({ page }) => {
@@ -293,6 +336,7 @@ test("a move can be made for every week at once", async ({ page }) => {
 test("a week can be built from nothing, with a routine made on the way", async ({ page }) => {
   await member(page);
   await open(page, "/", at(FRI));
+  await page.getByRole("link", { name: /^Plan your week/ }).click();
   await page.getByRole("link", { name: "Build my own week" }).click();
   await page.getByRole("button", { name: "Add to Friday" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Full body/ }).click();
@@ -372,6 +416,7 @@ test("the Week tab builds a repeating plan across multiple additions", async ({ 
   await member(page);
   await open(page, "/", at(MON));
   await tab(page, "Week").click();
+  await page.getByRole("link", { name: "Build my own week" }).click();
   for (const [weekday, routine] of [["Monday", "Push"], ["Friday", "Legs"]] as const) {
     await page.getByRole("button", { name: `Add to ${weekday}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${routine}`) }).click();

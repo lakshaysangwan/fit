@@ -30,8 +30,10 @@ export function WeekStart() {
   const [params] = useSearchParams();
   const { hasPlan } = useWeek();
   const goal = GOALS.find((g) => g.id === params.get("goal"));
+  // Without a week the Week tab itself asks this.
+  if (!hasPlan && !goal) return <Navigate to={WEEK_PATH} replace />;
   return (
-    <Page title={goal ? goal.name : "Make your week"} back={goal ? START_PATH : WEEK_PATH} maxWidth={goal ? MAX_WIDTH : 900}>
+    <Page title={goal ? goal.name : "Make your week"} back={goal && hasPlan ? START_PATH : WEEK_PATH} maxWidth={goal ? MAX_WIDTH : 900}>
       {hasPlan && !goal && <Typography sx={{ color: "text.secondary" }}>Another week replaces the one you have. All your routines stay.</Typography>}
       {goal ? <Choices choices={WEEK_CHOICES.filter((choice) => choice.goal === goal.id)} /> : <GoalQuestion />}
     </Page>
@@ -135,6 +137,8 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
   const nameOf = (id: string) => routines.find((r) => r.id === id)?.name ?? "";
   const own = template.routines.filter(({ name }) => ownVersion(name, sources.routines)).map(({ name }) => name);
   const change = startPlan(sources, days, draft.routines, now);
+  const after = applyEdits(sources, change.edits);
+  const startsToday = todayOf(readWeek(after, now)).todo.length > 0;
 
   const move = (from: Place, to: Place) => {
     const next = moveSession(days, from, to);
@@ -143,7 +147,8 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
   };
   const use = async () => {
     await savePlan(change, "Your week is set");
-    await navigate("/", { replace: true });
+    // Today when there is something to do there, and otherwise the week that was just made.
+    await navigate(startsToday ? "/" : WEEK_PATH, { replace: true });
   };
   return (
     <>
@@ -159,7 +164,7 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
       {own.length > 0 && <Typography sx={{ color: "text.secondary" }}>{listNames(own)} {own.length === 1 ? "is the routine" : "are the routines"} you already have, with your own changes.</Typography>}
       {hasPlan && <Typography sx={{ color: "text.secondary" }}>This replaces your week from today on. All your routines stay, also the ones this week does not use.</Typography>}
       <Box sx={{ position: "sticky", bottom: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 3, rowGap: 1, py: 1.5, mb: -4, bgcolor: "background.default" }}>
-        <Typography>{firstText(applyEdits(sources, change.edits), now)}</Typography>
+        <Typography>{firstText(after, now)}</Typography>
         <Button size="large" variant="contained" onClick={() => void use()} sx={{ width: { xs: "100%", [WIDE]: "auto" } }}>
           Use this week
         </Button>

@@ -41,7 +41,7 @@ function LiveWorkout({ workout }: { workout: Saved<Workout> }) {
               <Typography variant="h2" component="h1" noWrap>
                 {workout.name}
               </Typography>
-              <Elapsed since={workout.startedAt} />
+              <Elapsed workout={workout} />
             </Box>
             <Button color={isEmpty ? "inherit" : "primary"} onClick={leave} sx={{ px: 2 }}>
               {isEmpty ? "Cancel" : "Finish"}
@@ -54,7 +54,15 @@ function LiveWorkout({ workout }: { workout: Saved<Workout> }) {
   );
 }
 
-function Elapsed({ since }: { since: number }) {
+/** How long it has been, and how much of it is done. Skipped exercises are not waiting for anyone. */
+function Elapsed({ workout }: { workout: Saved<Workout> }) {
   const now = useNow(1_000);
-  return <Typography sx={{ color: "text.secondary" }}>{formatDuration((now - since) / 1_000)}</Typography>;
+  const done = countDone(workout);
+  const left = workout.entries.filter((entry) => !entry.skipped).flatMap((entry) => entry.sets.filter((set) => set.doneAt === null)).length;
+  return (
+    <Typography noWrap sx={{ color: "text.secondary" }}>
+      {formatDuration((now - workout.startedAt) / 1_000)}
+      {left + done > 1 && ` · ${done} of ${left + done} sets`}
+    </Typography>
+  );
 }

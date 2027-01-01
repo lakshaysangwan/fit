@@ -154,6 +154,28 @@ test.describe("finding the way", () => {
     await expect(page).toHaveURL("/progress");
   });
 
+  test("after signing in by keyboard the title has the focus without a ring, and Tab goes on to a control with one", async ({ page, context, browserName }) => {
+    const email = await member(page, [legs()]);
+    await context.clearCookies();
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).click();
+    await page.keyboard.type(PASSWORD);
+    await page.keyboard.press("Enter");
+    await expect(heading(page, "Today")).toBeFocused();
+    const ring = () => page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+    expect(await ring()).toBe("none");
+    await page.emulateMedia({ forcedColors: "active" });
+    expect(await ring()).toBe("none");
+    // Safari only tabs to links when that is switched on in its settings.
+    if (browserName === "webkit") return;
+    await page.keyboard.press("Tab");
+    await expect(heading(page, "Today")).not.toBeFocused();
+    expect(await ring()).toBe("solid");
+    await page.emulateMedia({ forcedColors: "none" });
+    expect(await ring()).toBe("solid");
+  });
+
   test("each page has one title, which names the tab and gets the focus", async ({ page }) => {
     await member(page, [legs(), pastWorkout("older", 9, "Chest day", [[SQUAT, [lift(70, 5)]]])]);
     await page.goto("/settings");

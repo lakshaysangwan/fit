@@ -12,7 +12,7 @@ import type { Exercise, Settings, WorkoutEntry } from "@shared/schemas";
 import { useMenu } from "@/lib/hooks";
 import { describeSet, isDistance, nameOfSet, sentence } from "@/lib/logText";
 import { formatAverage, formatTotal, runTotal, type RunMode } from "@/lib/parts";
-import { isSteady } from "@/lib/training";
+import { isLoggable, isSteady } from "@/lib/training";
 import { formatDistance } from "@/lib/units";
 import { rowAction } from "@/theme";
 import { PlateBars, type BarState } from "./PlateBars";
@@ -72,7 +72,11 @@ export function EntryCard(props: Props) {
           ) : (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <PlateBars bars={bars} label={`${bars.filter((bar) => bar !== "todo").length} of ${bars.length} done`} />
-              {!isOpen && isDistance(exercise) && <Typography variant="body2">{formatTotal(runTotal(entry.sets), settings.distanceUnit)}</Typography>}
+              {!isOpen && (
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                  {summaryOf(entry, exercise, settings)}
+                </Typography>
+              )}
             </Box>
           )}
         </ButtonBase>
@@ -81,6 +85,13 @@ export function EntryCard(props: Props) {
       {isOpen && <SetList {...props} />}
     </Card>
   );
+}
+
+/** What comes next in a closed exercise, or how it ended. Says nothing when there are no numbers yet. */
+function summaryOf({ sets }: WorkoutEntry, exercise: Exercise, settings: Settings): string | null {
+  if (isDistance(exercise)) return formatTotal(runTotal(sets), settings.distanceUnit);
+  const set = sets.find(({ doneAt }) => doneAt === null) ?? sets.at(-1);
+  return set && isLoggable(set, exercise.metric) ? describeSet(set, exercise, settings) : null;
 }
 
 function EntryMenu({ entry, exercise, canMoveUp, canMoveDown, actions }: Props) {

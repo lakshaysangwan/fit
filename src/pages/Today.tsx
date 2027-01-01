@@ -4,7 +4,7 @@ import Button from "@mui/material/Button";
 import { Link } from "react-router";
 import { Page } from "@/components/Page";
 import { SyncStatus } from "@/components/SyncStatus";
-import { GoalQuestion } from "@/components/week/Goals";
+import { FirstWorkout, PlanYourWeek } from "@/components/week/Goals";
 import { HeroCard } from "@/components/week/HeroCard";
 import { WEEK_PATH } from "@/components/week/layout";
 import { RoutineList } from "@/components/week/RoutineList";
@@ -34,7 +34,10 @@ export function Today() {
   return (
     <Page title="Today" subtitle={formatFullDay(now)} action={<SyncStatus />} maxWidth={900}>
       {isNew ? (
-        <GoalQuestion onboarding />
+        <>
+          <FirstWorkout />
+          <PlanYourWeek />
+        </>
       ) : (
         <>
           {active && <ResumeHero workout={active} />}
@@ -54,6 +57,7 @@ export function Today() {
               Review missed sessions
             </Button>
           )}
+          {!active && !hasPlan && <PlanYourWeek />}
           <RoutineList skip={skip} without={freeDay ? (wasRun ? "run" : "empty") : undefined} />
         </>
       )}

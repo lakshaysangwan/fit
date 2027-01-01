@@ -9,7 +9,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useId, useRef, useState, type RefObject } from "react";
 import { MAX_WEIGHT_G } from "@shared/schemas";
 import { useSheet } from "@/lib/hooks";
-import { barFor, BARS, NO_BAR, PLATE_SIZES, platesFor, sideWeight, totalGrams, type Loading } from "@/lib/plates";
+import { barFor, BARS, NO_BAR, PLATE_SIZES, plateColor, platesFor, sideWeight, totalGrams, type Loading } from "@/lib/plates";
 import { buzz } from "@/lib/platform";
 import { BAR_WEIGHT, formatWeight, type WeightUnit } from "@/lib/units";
 import { TOUCH_TARGET } from "@/theme";
@@ -25,19 +25,6 @@ interface Props {
   /** The bar to start with. Pass NO_BAR for machines that plates are hung on. */
   startBar?: number;
 }
-
-/** Painted plates look the same in light and dark mode, so these do not come from the theme. */
-const RED = { fill: "#C62828", ink: "#FFFFFF" };
-const BLUE = { fill: "#1565C0", ink: "#FFFFFF" };
-const YELLOW = { fill: "#FBC02D", ink: "#1B1B1B" };
-const GREEN = { fill: "#2E7D32", ink: "#FFFFFF" };
-const WHITE = { fill: "#F5F5F5", ink: "#1B1B1B" };
-const GREY = { fill: "#BDBDBD", ink: "#1B1B1B" };
-/** Competition colours. Pound plates follow the kg plate they are closest to. */
-const PAINT: Record<WeightUnit, Record<number, typeof RED>> = {
-  kg: { 25: RED, 20: BLUE, 15: YELLOW, 10: GREEN, 5: WHITE },
-  lb: { 45: BLUE, 35: YELLOW, 25: GREEN, 10: WHITE },
-};
 
 /** Across, in pixels. The smallest plates are drawn larger than life, to stay readable and easy to hit. */
 const LOADED_HEIGHT = { min: TOUCH_TARGET, max: 112 };
@@ -63,8 +50,9 @@ function scaled(size: number, unit: WeightUnit, { min, max }: typeof DISC_SIZE):
   return Math.round(min + (max - min) * Math.min(size / PLATE_SIZES[unit][0]!, 1));
 }
 
-function painted(size: number, unit: WeightUnit) {
-  const { fill, ink } = PAINT[unit][size] ?? GREY;
+/** Plates look the same in light and dark mode, so their colours do not come from the theme. Their edge does. */
+function painted(size: number, sizes: readonly number[]) {
+  const { fill, ink } = plateColor(size, sizes);
   return { display: "grid", placeItems: "center", bgcolor: fill, color: ink, border: "2px solid", borderColor: "text.secondary", font: "inherit", fontWeight: 700 };
 }
 
@@ -118,7 +106,7 @@ export function PlatePicker(props: Props) {
           Clear
         </Button>
       </Box>
-      <LoadedSide side={side} loading={loading} unit={unit} onTakeOff={takeOff} />
+      <LoadedSide side={side} loading={loading} unit={unit} sizes={sizes} onTakeOff={takeOff} />
       <PlateDiscs loading={loading} unit={unit} sizes={sizes} onLoad={load} />
       <BarChoice loading={loading} unit={unit} isChosen={weightG !== null} onLoad={load} />
     </Box>
@@ -129,11 +117,12 @@ interface LoadedProps {
   side: RefObject<HTMLDivElement | null>;
   loading: Loading;
   unit: WeightUnit;
+  sizes: readonly number[];
   onTakeOff(size: number): void;
 }
 
 /** One end of the bar, seen from the front. Tapping a plate takes it off. */
-function LoadedSide({ side, loading, unit, onTakeOff }: LoadedProps) {
+function LoadedSide({ side, loading, unit, sizes, onTakeOff }: LoadedProps) {
   const heights = useMediaQuery(SHORT) ? LOADED_HEIGHT_SHORT : LOADED_HEIGHT;
   return (
     <Box
@@ -155,7 +144,7 @@ function LoadedSide({ side, loading, unit, onTakeOff }: LoadedProps) {
       {loading.bar !== NO_BAR && <Box sx={{ width: 16, height: 10, bgcolor: "text.secondary" }} />}
       <Box sx={{ width: 10, height: 36, borderRadius: 0.5, bgcolor: "text.secondary" }} />
       {[...new Set(loading.perSide)].map((size) => (
-        <LoadedPlates key={size} size={size} count={countOf(loading, size)} unit={unit} height={scaled(size, unit, heights)} onTakeOff={() => onTakeOff(size)} />
+        <LoadedPlates key={size} size={size} count={countOf(loading, size)} unit={unit} sizes={sizes} height={scaled(size, unit, heights)} onTakeOff={() => onTakeOff(size)} />
       ))}
       <Box sx={{ ...SLEEVE, flexGrow: 1, minWidth: 24, borderRadius: "0 4px 4px 0" }} />
     </Box>
@@ -166,11 +155,12 @@ interface PlatesProps {
   size: number;
   count: number;
   unit: WeightUnit;
+  sizes: readonly number[];
   height: number;
   onTakeOff(): void;
 }
 
-function LoadedPlates({ size, count, unit, height, onTakeOff }: PlatesProps) {
+function LoadedPlates({ size, count, unit, sizes, height, onTakeOff }: PlatesProps) {
   return (
     <ButtonBase
       aria-label={`Take ${digits(size)} ${unit} off each side (${count} on)`}
@@ -178,7 +168,7 @@ function LoadedPlates({ size, count, unit, height, onTakeOff }: PlatesProps) {
       sx={{ justifyContent: "flex-start", minWidth: TOUCH_TARGET, height, borderRadius: 1.5, "&::before": { ...SLEEVE, content: '""', position: "absolute", width: "100%" } }}
     >
       {Array.from({ length: count }, (_, i) => (
-        <Box key={i} component="span" sx={{ ...painted(size, unit), position: "relative", width: LOADED_WIDTH, height: "100%", borderRadius: 1.5, fontSize: "0.8125rem" }}>
+        <Box key={i} component="span" sx={{ ...painted(size, sizes), position: "relative", width: LOADED_WIDTH, height: "100%", borderRadius: 1.5, fontSize: "0.8125rem" }}>
           {digits(size)}
         </Box>
       ))}
@@ -210,7 +200,7 @@ function PlateDiscs({ loading, unit, sizes, onLoad }: ChoiceProps & { sizes: rea
             onClick={() => onLoad(withPlate(size))}
             sx={discButton}
           >
-            <Box component="span" sx={{ ...painted(size, unit), width: scaled(size, unit, DISC_SIZE), height: scaled(size, unit, DISC_SIZE), borderRadius: "50%", fontSize: "0.9375rem" }}>
+            <Box component="span" sx={{ ...painted(size, sizes), width: scaled(size, unit, DISC_SIZE), height: scaled(size, unit, DISC_SIZE), borderRadius: "50%", fontSize: "0.9375rem" }}>
               {digits(size)}
             </Box>
           </ButtonBase>

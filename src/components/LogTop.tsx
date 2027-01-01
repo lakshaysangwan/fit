@@ -13,22 +13,27 @@ import { RestTimer } from "./RestTimer";
 interface Props {
   news: News | null;
   settings: Settings;
-  /** What the log panel is about, shown when there is nothing more urgent. */
+  /** Where the panel cannot grow: news and the rest then take the place of the title. */
+  isSwapped: boolean;
+  /** What the log panel is about. */
   children: ReactNode;
 }
 
 /**
- * The top row of the log panel: a new record for a moment, the rest while it lasts, or else what is being logged. It
- * always has the same height, so nothing under the thumb ever moves.
+ * The top of the log panel: a new record for a moment or the rest while it lasts, above what is logged next. The rest is
+ * when the next weight is set up, so its exercise and last numbers stay in view. The panel stands on the bottom of the
+ * phone and grows upwards, so nothing under the thumb ever moves.
  */
-export function LogTop({ news, settings, children }: Props) {
+export function LogTop({ news, settings, isSwapped, children }: Props) {
   const rest = useRest();
   const record = news && `New record, ${news.exercise}, ${MEASURES[news.record.measure].label}: ${formatMeasure(news.record.value, news.record.measure, settings)}`;
+  const urgent = news ? <NewRecord news={news} settings={settings} /> : rest && <RestTimer rest={rest} />;
   return (
-    <Box sx={{ height: "3.5rem", flexShrink: 0 }}>
+    <>
       <Announcement>{record ?? (rest?.isOver ? "Rest is over" : "")}</Announcement>
-      {news ? <NewRecord news={news} settings={settings} /> : rest ? <RestTimer rest={rest} /> : children}
-    </Box>
+      {urgent && <Box sx={{ height: "3.5rem" }}>{urgent}</Box>}
+      {!(urgent && isSwapped) && children}
+    </>
   );
 }
 
@@ -54,7 +59,7 @@ function NewRecord({ news: { record }, settings }: { news: News; settings: Setti
 /** What is being logged: the exercise, which set of it, and how it went last time. */
 export function LogTitle({ name, place, detail }: { name: string; place?: string; detail: string }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", height: "100%" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", height: "3.5rem" }}>
       <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5 }}>
         <Typography variant="h3" component="h2" noWrap sx={{ flex: 1, minWidth: 0 }}>
           {name}

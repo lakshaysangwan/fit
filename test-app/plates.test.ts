@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Settings } from "@shared/schemas";
-import { barFor, BARS, hasPlates, MAX_PLATE_SIZES, NO_BAR, PLATE_SIZES, plateSizes, platesFor, readPlateSize, sideInWords, sideWeight, startBarFor, switchPlate, totalGrams } from "@/lib/plates";
+import { barFor, BARS, countInWords, hasPlates, MAX_PLATE_SIZES, NO_BAR, PLATE_SIZES, plateColor, plateSizes, platesFor, readPlateSize, sideInWords, sideWeight, splitInWords, startBarFor, switchPlate, totalGrams } from "@/lib/plates";
 import { fromGrams, toGrams, type WeightUnit } from "@/lib/units";
 
 /** Per unit: the smallest jump its plates can make (one of the smallest on each side), and more than anyone lifts. */
@@ -168,5 +168,50 @@ describe("choosing a bar", () => {
     expect(barFor(12_500, "kg")).toBe(10);
     expect(barFor(5_000, "kg")).toBe(NO_BAR);
     expect(barFor(0, "lb")).toBe(NO_BAR);
+  });
+});
+
+describe("plate colours", () => {
+  const channelsOf = (color: string) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+  const luminance = (color: string) => {
+    const [r, g, b] = channelsOf(color).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  const distance = (a: string, b: string) => Math.hypot(...channelsOf(a).map((channel, i) => channel - channelsOf(b)[i]!));
+  const full = Array.from({ length: MAX_PLATE_SIZES }, (_, i) => MAX_PLATE_SIZES - i);
+  const SETS: [string, readonly number[]][] = [["kg", PLATE_SIZES.kg], ["lb", PLATE_SIZES.lb], ["own", [30, 20, 12.5, 0.75]], ["two", [20, 10]], ["as many as there can be", full]];
+  const RED = "#c62828";
+  const LIGHT = "#fff6dc";
+
+  it.each(SETS)("go from light to red, with a readable number on each: %s", (_name, sizes) => {
+    const colors = sizes.map((size) => plateColor(size, sizes));
+    expect(colors[0]!.fill).toBe(RED);
+    expect(colors.at(-1)!.fill).toBe(LIGHT);
+    for (const { fill, ink } of colors) expect(contrast(fill, ink)).toBeGreaterThanOrEqual(4.5);
+    for (let i = 1; i < colors.length; i++) {
+      expect(luminance(colors[i]!.fill)).toBeGreaterThan(luminance(colors[i - 1]!.fill));
+      expect(distance(colors[i]!.fill, colors[i - 1]!.fill)).toBeGreaterThan(12);
+    }
+  });
+
+  it("is red for the only size there is", () => {
+    expect(plateColor(5, [5]).fill).toBe(RED);
+  });
+});
+
+describe("a count of plates in words", () => {
+  it.each([
+    [6, true, "6 plates in total, 3 on each side"],
+    [7, true, "7 plates in total, 4 on one side and 3 on the other"],
+    [1, true, "1 plate in total, on one side"],
+    [6, false, "6 plates in total"],
+    [0, true, "Count the plates on all sides together."],
+  ])("%i plates, with a bar: %s", (plates, hasBar, text) => {
+    expect(countInWords(plates, hasBar)).toBe(text);
+  });
+
+  it("does not guess the sides of a machine", () => {
+    expect(splitInWords(6, false)).toBeNull();
   });
 });

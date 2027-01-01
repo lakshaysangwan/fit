@@ -83,7 +83,7 @@ export function TimeField({ value, onChange, hasHours, step, first, isCompact, i
                 nudge(event.key === "ArrowUp" ? 1 : -1);
               }}
               {...selectOnTap}
-              sx={{ ...bareInput, width: `${Math.max(texts[unit].length, i === 0 ? 1 : 2) + 0.15}ch`, height: "100%", borderRadius: 1, "&:focus": { bgcolor: "tonal.main", color: "tonal.contrastText" } }}
+              sx={{ ...bareInput, width: `${Math.max(texts[unit].length, i === 0 ? 1 : 2) + 0.15}ch`, height: "100%", borderRadius: 1, "&:focus:not(:read-only)": { bgcolor: "primary.main", color: "primary.contrastText", "&::placeholder": { color: "inherit" } } }}
             />
           </Fragment>
         ))}

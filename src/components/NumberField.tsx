@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import { useState, type ChangeEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { buzz } from "@/lib/platform";
 import { cleanNumber, readNumber } from "@/lib/typing";
-import { FieldBox, Steppers } from "./FieldBox";
+import { FieldBox, Steppers, whileEditing } from "./FieldBox";
 
 /** Digits and letters are a little narrower than this, in em, so a number sized by it always fits. */
 const DIGIT_EM = 0.6;
@@ -93,7 +93,9 @@ export const bareInput = {
   letterSpacing: "inherit",
   textAlign: "center",
   "&::placeholder": { color: "text.secondary", opacity: 1 },
-  "&::selection": { bgcolor: "tonal.main", color: "tonal.contrastText" },
+  // The box around it shows where typing goes, and that the next digit replaces the number.
+  caretColor: "transparent",
+  "&::selection": { bgcolor: "transparent", color: "inherit" },
 };
 
 /** A big number to tap and type, with − and + under it. */
@@ -140,7 +142,7 @@ export function InlineNumber(props: Props) {
         border: 1,
         borderColor: "surface.outlineStrong",
         cursor: "text",
-        "&:focus-within": { borderColor: "primary.main", boxShadow: (theme) => `inset 0 0 0 1px ${theme.vars!.palette.primary.main}` },
+        ...whileEditing,
       }}
     >
       <Box component="input" aria-label={label} placeholder="–" {...input} sx={{ ...bareInput, width: widthOf(text), height: "100%", fontSize: "1.375rem", fontWeight: 700 }} />

@@ -17,6 +17,7 @@ import { useInstallHelp } from "@/lib/install";
 import { Page, Section } from "@/components/Page";
 import { Row } from "@/components/SettingsRow";
 import { PasswordField } from "@/components/PasswordField";
+import { PlateSizes } from "@/components/PlateSizes";
 import { useSyncText } from "@/components/SyncStatus";
 import { api, ApiError } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
@@ -57,6 +58,7 @@ export function Settings() {
       <Section title="Training">
         <Group>
           <Choice label="Weight" value={settings.weightUnit} options={WEIGHT_CHOICES} onChange={(weightUnit) => set({ weightUnit })} />
+          <PlateSizes />
           <Choice label="Distance" value={settings.distanceUnit} options={DISTANCE_CHOICES} onChange={(distanceUnit) => set({ distanceUnit })} />
           <Choice label="Rest timer" hint="Counts down after each set and tells you when to go again." value={settings.restS} options={REST_CHOICES} onChange={(restS) => set({ restS })} />
         </Group>

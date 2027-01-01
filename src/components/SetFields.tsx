@@ -57,6 +57,7 @@ function LoadField(props: Props) {
   return (
     <NumberField
       label="Plates"
+      caption="Plates in total"
       unit={value.plates === 1 ? "plate" : "plates"}
       step={1}
       max={MAX_PLATES}

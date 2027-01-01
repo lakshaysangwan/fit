@@ -9,7 +9,7 @@ import { MAX_SPEED_M_PER_H, type Exercise, type Settings, type WorkoutSet } from
 import type { Draft } from "@/lib/drafts";
 import { useSheet } from "@/lib/hooks";
 import { formatAverage, type RunMode } from "@/lib/parts";
-import { barFor, hasPlates, NO_BAR, plateSizes, sideInWords, startBarFor } from "@/lib/plates";
+import { barFor, hasPlates, NO_BAR, plateSizes, sideInWords, splitInWords, startBarFor } from "@/lib/plates";
 import { formatDistance, fromMetres, toMetres } from "@/lib/units";
 import { TOUCH_TARGET } from "@/theme";
 import { InlineNumber } from "./NumberField";
@@ -59,7 +59,7 @@ function Plates({ exercise: { equipment }, settings, value, onChange }: Props) {
         Plates
       </QuietButton>
       <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
-        {value.plates === null ? side && `${side} on each side` : "Counting plates, not weight"}
+        {value.plates === null ? side && `${side} on each side` : (splitInWords(value.plates, startBar !== NO_BAR) ?? "On all sides together")}
       </Typography>
       <PlateSheet open={sheet.open} onClose={sheet.hide} value={value} settings={settings} equipment={equipment} onChange={onChange} />
     </Row>

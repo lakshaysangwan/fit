@@ -18,7 +18,7 @@ One person who trains with weights and does cardio, on an Android phone or an iP
 |---|---|---|
 | log a set with last time's numbers already filled in | I am not typing between sets | A repeat set takes 1 tap. A changed weight takes 2. |
 | see today's workout clearly | I can log it without hunting for exercises | Today shows the full exercise table with grouped sets and previous numbers, and keeps other routines in a secondary disclosure. |
-| have a week of my own, from a template or built by me | I know what is due today | The Week tab shows the schedule, and Today shows the planned session with last time's numbers. |
+| have a week of my own, from a template or built by me | I know what is due today | The Week tab offers ready-made weeks or seven empty days until there is a plan, then shows the schedule. Today shows the planned session with last time's numbers. |
 | fit in sessions I did not get to | two days off do not ruin the week | The Week tab shows missed sessions and lets me move, skip or place them by hand, for this week only or every week. |
 | log a weight by its plates | worn-off numbers do not stop me | Tapping the plates on the bar gives the weight. When even the plates are unreadable, only their number is logged. Plate sizes can be added or switched off. |
 | log runs whole or in parts | changing the treadmill speed is not a problem | A whole run takes distance, time and an optional top speed. Parts take a speed and a time, and add up to one run. |

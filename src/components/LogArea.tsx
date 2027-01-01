@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import type { WorkoutSet } from "@shared/schemas";
 import { lastLogged } from "@/lib/editing";
 import { describeLast, isDistance, nameOfSet } from "@/lib/logText";
@@ -28,7 +29,8 @@ interface Props {
 
 /** The panel with the numbers and the one big button. */
 export function LogArea(props: Props) {
-  const { log, isCompact } = props;
+  const { log, isCompact, isBare } = props;
+  const isSideBySide = useMediaQuery(SIDE_BY_SIDE);
   const { settings } = useStore();
   const { target, justLogged, isLive } = log;
   const title = <PanelTitle log={log} />;
@@ -36,11 +38,11 @@ export function LogArea(props: Props) {
     <Box component="section" aria-label="Log" sx={panel}>
       <Announcement>{justLogged ?? ""}</Announcement>
       {isLive ? (
-        <LogTop news={log.news} settings={settings}>
+        <LogTop news={log.news} settings={settings} isSwapped={isBare || isSideBySide}>
           {title}
         </LogTop>
       ) : (
-        <Box sx={{ height: "3.5rem" }}>{title}</Box>
+        title
       )}
       {target ? <CurrentSet {...props} /> : isLive && <NothingLeft {...props} />}
       {!isCompact && <WideLastTime log={log} />}

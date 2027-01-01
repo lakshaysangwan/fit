@@ -226,11 +226,13 @@ test.describe("plates and added weight", () => {
   test("counting plates replaces the weight, is offered next time, and reaches the server", async ({ page }) => {
     await again(page);
     await button(page, "Plates").click();
-    await button(page, "Only count plates").click();
+    await button(page, "Weight unknown").click();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Plates", { exact: true }).last().fill("7");
+    await expect(sheet.getByText("7 plates in total, 4 on one side and 3 on the other")).toBeVisible();
     await button(page, "Done").click();
     await expect(weight(page)).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Log", exact: true }).getByText("Plates in total", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Plates", { exact: true }).last()).toHaveValue("7");
     const pushed = page.waitForResponse((response) => response.url().endsWith("/api/sync") && response.request().method() === "POST" && response.request().postData()!.includes('"plates":7'));
     await log(page, "set 1");
@@ -318,6 +320,42 @@ test.describe("runs and holds", () => {
   });
 });
 
+test("only the number being typed stands out, without moving anything", async ({ page }) => {
+  await again(page);
+  const edgeOf = (label: string) =>
+    page.getByLabel(label, { exact: true }).evaluate((input) => {
+      const box = input.closest("label")!.parentElement!;
+      const { outlineStyle, backgroundColor } = getComputedStyle(box);
+      const { x, y, width, height } = box.getBoundingClientRect();
+      return { isOn: outlineStyle === "solid", backgroundColor, place: [x, y, width, height].map(Math.round) };
+    });
+  const before = await edgeOf("Reps");
+  await page.getByLabel("Reps", { exact: true }).click();
+  const focused = await edgeOf("Reps");
+  expect(focused.isOn).toBe(true);
+  expect(focused.backgroundColor).not.toBe(before.backgroundColor);
+  expect(focused.place).toEqual(before.place);
+  expect((await edgeOf("Weight (kg)")).isOn).toBe(false);
+
+  // Typing replaces the number, and an empty one still shows where typing goes.
+  await page.keyboard.type("12");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("12");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("");
+  expect((await edgeOf("Reps")).isOn).toBe(true);
+
+  await weight(page).click();
+  await page.keyboard.type("82.5");
+  await expect(weight(page)).toHaveValue("82.5");
+  expect([(await edgeOf("Weight (kg)")).isOn, (await edgeOf("Reps")).isOn]).toEqual([true, false]);
+
+  await weight(page).blur();
+  await button(page, /^Raise weight/).click();
+  await expect(weight(page)).toHaveValue("85");
+  expect((await edgeOf("Weight (kg)")).isOn).toBe(false);
+});
+
 test.describe("rest", () => {
   test("keeps added time over a trip to Today, and stays away once skipped", async ({ page }) => {
     await again(page);
@@ -335,6 +373,17 @@ test.describe("rest", () => {
     await page.getByRole("link", { name: /Resume/ }).first().click();
     await expect(button(page, "Log set 2")).toBeVisible();
     await expect(page.getByRole("timer")).toHaveCount(0);
+  });
+
+  test("the next exercise, its set and its last numbers can be read while resting", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "On a wide screen the rest takes the place of the title");
+    await again(page, pastWorkout("old", 3, "Push", [[SQUAT, [lift(80, 5)]], [LATERAL_RAISE, [lift(10, 12)]]]));
+    await log(page, "set 1");
+    await expect(page.getByRole("timer")).toBeVisible();
+    const panel = page.getByRole("region", { name: "Log", exact: true });
+    await expect(panel.getByRole("heading", { name: "Lateral Raise" })).toBeVisible();
+    await expect(panel.getByText("Set 1 of 1")).toBeVisible();
+    await expect(panel.getByText(/^Last time: 10 kg × 12/)).toBeVisible();
   });
 });
 
@@ -410,7 +459,7 @@ test("an exercise can be replaced when the machine is taken", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Replace exercise" })).toBeVisible();
   await page.getByRole("searchbox").fill("leg press");
   await button(page, /^Leg Press/).first().click();
-  await expect(page.getByRole("heading", { name: "Leg Press" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Leg Press" }).first()).toBeVisible();
   await expect(button(page, /^Barbell Squat/)).toBeVisible();
   await expect(page.getByText("Not done yet")).toHaveCount(2);
 });
