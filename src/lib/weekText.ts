@@ -43,8 +43,8 @@ export function nextText({ day, nextWeek }: { day: number; nextWeek: boolean }, 
   return day >= today ? `on ${dayName(day)} next week` : `on ${dayName(day)}`;
 }
 
-/** "Mon Push · Wed Pull · Fri Legs". */
-export const weekInShort = (days: string[][]) => days.flatMap((names, day) => (names.length ? [`${shortDayName(day)} ${listNames(names)}`] : [])).join(" · ");
+/** "Monday, Wednesday and Friday". */
+export const daysInWords = (days: readonly unknown[][]) => listNames(days.flatMap((items, day) => (items.length ? [dayName(day)] : [])));
 
 /** More names than this make a sentence nobody reads. */
 const MAX_NAMES = 3;

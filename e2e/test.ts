@@ -7,6 +7,8 @@ const HARMLESS = [
   /^Failed to load resource/,
   // Android needs this part of the viewport tag, so the keyboard does not cover the Log button. Safari skips it and says so.
   /^Viewport argument key "interactive-widget" not recognized and ignored\.$/,
+  // Safari says this of a request that leaving the page cut off. The app only asks its own server, where it can mean nothing else.
+  /^\/localhost:\d+\/\S* due to access control checks\.$/,
 ];
 
 /** Each test comes from its own address, and fails if the page throws or logs an unexpected error. */

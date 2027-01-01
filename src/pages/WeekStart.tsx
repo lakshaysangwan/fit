@@ -8,10 +8,11 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import { Page } from "@/components/Page";
+import { Page, Section } from "@/components/Page";
 import { GoalQuestion } from "@/components/week/Goals";
 import { START_PATH, switchOnPage, WEEK_PATH } from "@/components/week/layout";
 import { WeekBoard } from "@/components/week/WeekBoard";
+import { WeekStrip } from "@/components/week/WeekStrip";
 import { useNotify } from "@/lib/notify";
 import { applyEdits, startPlan } from "@/lib/planning";
 import { runsOnTreadmill } from "@/lib/start";
@@ -19,7 +20,7 @@ import { useStore } from "@/lib/store";
 import { GOALS, hasRuns, onTreadmill, ownVersion, trainingDays, WEEK_CHOICES, weekFrom, type WeekChoice, type WeekTemplate } from "@/lib/templates";
 import { useSavePlan, useWeek } from "@/lib/useWeek";
 import { agendaOfPlan, landingPlace, moveSession, readWeek, todayOf, type Place, type WeekSources } from "@/lib/week";
-import { listNames, movedText, nextText, weekInShort } from "@/lib/weekText";
+import { listNames, movedText, nextText } from "@/lib/weekText";
 import { WIDE } from "@/theme";
 
 const MAX_WIDTH = 1280;
@@ -57,18 +58,27 @@ function ChoiceCard({ choice }: { choice: WeekChoice }) {
   const counts = choice.weeks.map((week) => trainingDays(week.days)).join(" or ");
   return (
     <Card component="li">
-      <CardActionArea component={Link} to={`${START_PATH}/${choice.id}`} sx={{ display: "flex", alignItems: "center", gap: 1, height: "100%", p: 2.5 }}>
-        <Box sx={{ flex: 1, minWidth: 0, alignSelf: "flex-start" }}>
-          <Typography variant="h2" component="h3">
-            {choice.name}
-          </Typography>
-          <Typography sx={{ mt: 0.5, fontWeight: 600 }}>{counts} days a week</Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {choice.place}, {choice.time} each
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 1.5 }}>
-            {weekInShort(choice.weeks[0]!.days)}
-          </Typography>
+      <CardActionArea component={Link} to={`${START_PATH}/${choice.id}`} sx={{ display: "flex", alignItems: "center", gap: 1, height: "100%", p: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0, alignSelf: "flex-start", display: "grid", gap: 1.5 }}>
+          <Box>
+            <Typography variant="h2" component="h3">
+              {counts} days a week
+            </Typography>
+            <Typography sx={{ fontWeight: 600 }}>{choice.name}</Typography>
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              {choice.suits}. {choice.place}, {choice.time} each.
+            </Typography>
+          </Box>
+          {choice.weeks.map((week) => (
+            <WeekStrip key={week.name} days={week.days} />
+          ))}
+          <Box>
+            {choice.weeks[0]!.routines.map(({ name, trains }) => (
+              <Typography key={name} variant="body2">
+                <strong>{name}:</strong> {trains.charAt(0).toLowerCase() + trains.slice(1)}
+              </Typography>
+            ))}
+          </Box>
         </Box>
         <ChevronIcon sx={{ color: "text.secondary" }} />
       </CardActionArea>
@@ -136,6 +146,8 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
   const routines = [...sources.routines, ...draft.routines];
   const nameOf = (id: string) => routines.find((r) => r.id === id)?.name ?? "";
   const own = template.routines.filter(({ name }) => ownVersion(name, sources.routines)).map(({ name }) => name);
+  /** Each workout once, however often it is in the week. */
+  const planned = [...new Set(draft.plan.days.flat())].flatMap((id) => routines.find((r) => r.id === id) ?? []);
   const change = startPlan(sources, days, draft.routines, now);
   const after = applyEdits(sources, change.edits);
   const startsToday = todayOf(readWeek(after, now)).todo.length > 0;
@@ -152,15 +164,22 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
   };
   return (
     <>
-      <WeekBoard
-        agenda={agendaOfPlan(days)}
-        days={days}
-        today={null}
-        titleOf={(item) => nameOf(item.routineId ?? "")}
-        nameOf={nameOf}
-        detailOf={(item) => routines.find((r) => r.id === item.routineId)?.items.map((i) => exerciseOf(i.exerciseId).name).join(", ") ?? ""}
-        onMove={move}
-      />
+      <Section title={planned.length === 1 ? "The workout" : "The workouts"}>
+        <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1, gridTemplateColumns: { xs: "minmax(0, 1fr)", [WIDE]: "repeat(3, minmax(0, 1fr))" } }}>
+          {planned.map(({ id, name, items }) => (
+            <Card key={id} component="li" sx={{ p: 2 }}>
+              <Typography variant="h3">{name}</Typography>
+              {!own.includes(name) && <Typography>{template.routines.find((routine) => routine.name === name)?.trains}</Typography>}
+              <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>
+                {items.map((item) => exerciseOf(item.exerciseId).name).join(", ")}
+              </Typography>
+            </Card>
+          ))}
+        </Box>
+      </Section>
+      <Section title="Your days">
+        <WeekBoard agenda={agendaOfPlan(days)} days={days} today={null} titleOf={(item) => nameOf(item.routineId ?? "")} nameOf={nameOf} onMove={move} />
+      </Section>
       {own.length > 0 && <Typography sx={{ color: "text.secondary" }}>{listNames(own)} {own.length === 1 ? "is the routine" : "are the routines"} you already have, with your own changes.</Typography>}
       {hasPlan && <Typography sx={{ color: "text.secondary" }}>This replaces your week from today on. All your routines stay, also the ones this week does not use.</Typography>}
       <Box sx={{ position: "sticky", bottom: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 3, rowGap: 1, py: 1.5, mb: -4, bgcolor: "background.default" }}>

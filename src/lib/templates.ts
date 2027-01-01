@@ -5,6 +5,8 @@ import type { Saved } from "./training";
 
 export interface RoutineTemplate {
   name: string;
+  /** What it is for, in words that someone new to training knows. */
+  trains: string;
   items: [exerciseId: string, sets: number][];
 }
 
@@ -24,36 +26,43 @@ const RUN = RUN_OUTDOORS;
 
 const PUSH: RoutineTemplate = {
   name: "Push",
+  trains: "Chest, shoulders and triceps",
   items: [[BENCH, 3], ["Dumbbell_Shoulder_Press", 3], ["Incline_Dumbbell_Press", 3], ["Side_Lateral_Raise", 3], ["Triceps_Pushdown", 3]],
 };
 const PULL: RoutineTemplate = {
   name: "Pull",
+  trains: "Back and biceps",
   items: [["Wide-Grip_Lat_Pulldown", 3], ["Seated_Cable_Rows", 3], ["Face_Pull", 3], ["Dumbbell_Bicep_Curl", 3], ["Hammer_Curls", 3]],
 };
 const LEGS: RoutineTemplate = {
   name: "Legs",
+  trains: "Thighs, glutes and calves",
   items: [["Barbell_Squat", 3], ["Romanian_Deadlift", 3], ["Leg_Press", 3], ["Lying_Leg_Curls", 3], ["Standing_Calf_Raises", 3]],
 };
 
 /** Squats and deadlifts both tire the lower back, so with up to 3 of these a week the deadlifts get fewer sets. */
 const FULL_BODY: RoutineTemplate = {
   name: "Full body",
+  trains: "Legs, chest, back, shoulders and core",
   items: [["Barbell_Squat", 3], [BENCH, 3], ["Seated_Cable_Rows", 3], ["Romanian_Deadlift", 2], ["Dumbbell_Shoulder_Press", 2], ["Plank", 3]],
 };
 const UPPER: RoutineTemplate = {
   name: "Upper",
+  trains: "Chest, back, shoulders and arms",
   items: [[BENCH, 3], ["Seated_Cable_Rows", 3], ["Dumbbell_Shoulder_Press", 3], ["Wide-Grip_Lat_Pulldown", 3], ["Dumbbell_Bicep_Curl", 2], ["Triceps_Pushdown", 2]],
 };
 const LOWER: RoutineTemplate = {
   name: "Lower",
+  trains: "Thighs, glutes, calves and core",
   items: [["Barbell_Squat", 3], ["Romanian_Deadlift", 3], ["Leg_Press", 3], ["Lying_Leg_Curls", 2], ["Standing_Calf_Raises", 3], ["Plank", 3]],
 };
-const EASY_RUN: RoutineTemplate = { name: "Easy run", items: [[RUN, 1]] };
+const EASY_RUN: RoutineTemplate = { name: "Easy run", trains: "A relaxed run at a pace where you can talk", items: [[RUN, 1]] };
 /** The single run at the start is the warm-up. */
-const INTERVALS: RoutineTemplate = { name: "Intervals", items: [[RUN, 1], ["Sprints", 6]] };
-const LONG_RUN: RoutineTemplate = { name: "Long run", items: [[RUN, 1]] };
+const INTERVALS: RoutineTemplate = { name: "Intervals", trains: "Short fast runs with rests in between", items: [[RUN, 1], ["Sprints", 6]] };
+const LONG_RUN: RoutineTemplate = { name: "Long run", trains: "The longest run of the week, at an easy pace", items: [[RUN, 1]] };
 const HOME: RoutineTemplate = {
   name: "Home workout",
+  trains: "Legs, chest, back and core",
   items: [["Bodyweight_Squat", 3], ["Pushups", 3], ["Single_Leg_Glute_Bridge", 3], ["Bodyweight_Walking_Lunge", 2], ["Superman", 3], ["Plank", 3]],
 };
 
@@ -119,6 +128,8 @@ export interface WeekChoice {
   id: string;
   goal: Goal;
   name: string;
+  /** Who should pick it, in a few words. */
+  suits: string;
   /** How long a session takes, roughly: about three minutes for a set of weights with its rest. */
   time: string;
   place: string;
@@ -130,12 +141,12 @@ const weeksNamed = (...names: string[]) => WEEK_TEMPLATES.filter((t) => names.in
 
 /** Within a goal, the easiest to start with comes first. */
 export const WEEK_CHOICES: WeekChoice[] = [
-  { id: "full-body", goal: "weights", name: "Full body", time: "about 50 min", place: "Gym", weeks: weeksNamed("Full body") },
-  { id: "upper-lower", goal: "weights", name: "Upper and Lower", time: "about 50 min", place: "Gym", weeks: weeksNamed("Upper and Lower") },
-  { id: "push-pull-legs", goal: "weights", name: "Push, Pull, Legs", time: "about 45 min", place: "Gym", weeks: weeksNamed("Push, Pull, Legs (3 days)", "Push, Pull, Legs (6 days)") },
-  { id: "running", goal: "running", name: "Running only", time: "30 to 60 min", place: "Outdoors or treadmill", weeks: weeksNamed("Running only") },
-  { id: "weights-and-running", goal: "both", name: "Weights and running", time: "30 to 60 min", place: "Gym and outdoors", weeks: weeksNamed("Weights and running") },
-  { id: "home", goal: "home", name: "At home, no equipment", time: "about 30 min", place: "Any floor", weeks: weeksNamed("At home, no equipment") },
+  { id: "full-body", goal: "weights", name: "Full body", suits: "Good for beginners", time: "about 50 min", place: "Gym", weeks: weeksNamed("Full body") },
+  { id: "upper-lower", goal: "weights", name: "Upper and Lower", suits: "When you know the basic lifts", time: "about 50 min", place: "Gym", weeks: weeksNamed("Upper and Lower") },
+  { id: "push-pull-legs", goal: "weights", name: "Push, Pull, Legs", suits: "One clear focus per workout", time: "about 45 min", place: "Gym", weeks: weeksNamed("Push, Pull, Legs (3 days)", "Push, Pull, Legs (6 days)") },
+  { id: "running", goal: "running", name: "Running only", suits: "To run faster and further", time: "30 to 60 min", place: "Outdoors or treadmill", weeks: weeksNamed("Running only") },
+  { id: "weights-and-running", goal: "both", name: "Weights and running", suits: "To get stronger and run further", time: "30 to 60 min", place: "Gym and outdoors", weeks: weeksNamed("Weights and running") },
+  { id: "home", goal: "home", name: "At home, no equipment", suits: "No equipment needed", time: "about 30 min", place: "Any floor", weeks: weeksNamed("At home, no equipment") },
 ];
 
 /** The same routine with its runs on a treadmill. */

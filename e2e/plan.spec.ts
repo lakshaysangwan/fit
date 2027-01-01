@@ -103,6 +103,23 @@ test("someone who removes their week gets the setup again and keeps their routin
   await expect(page.getByRole("link", { name: /^Plan your week/ })).toBeVisible();
 });
 
+test("the ready-made weeks say how often, for whom and what, and list each workout once", async ({ page }) => {
+  await member(page);
+  await open(page, "/week", at(MON));
+  await page.getByRole("link", { name: /^Weights \d/ }).click();
+  const card = page.getByRole("link", { name: /Push, Pull, Legs/ });
+  await expect(card.getByRole("heading", { name: "3 or 6 days a week" })).toBeVisible();
+  await expect(card.getByText("Push: chest, shoulders and triceps")).toBeVisible();
+  const fullBody = page.getByRole("link", { name: /^3 days a week Full body/ });
+  await expect(fullBody).toContainText("Good for beginners");
+  await expect(fullBody).toContainText("Monday, Wednesday and Friday");
+  await fullBody.click();
+  await expect(page.getByText(/Barbell Squat/)).toHaveCount(1);
+  for (const name of ["Monday", "Wednesday", "Friday"]) await expect(day(page, name).getByRole("heading", { name: "Full body" })).toBeVisible();
+  await page.getByRole("button", { name: "Use this week" }).click();
+  await expect(hero(page, "Full body")).toBeVisible();
+});
+
 test("the days of a ready-made week can be changed before it is used", async ({ page }) => {
   await member(page);
   await open(page, "/week/start/push-pull-legs", at(MON));
@@ -377,7 +394,7 @@ test("another ready-made week keeps the routines that are already there", async 
   await page.getByRole("link", { name: "Templates" }).click();
   await expect(page.getByText("Another week replaces the one you have. All your routines stay.")).toBeVisible();
   await page.getByRole("link", { name: /^Weights \d/ }).click();
-  await page.getByRole("link", { name: /^Full body/ }).click();
+  await page.getByRole("link", { name: /^3 days a week Full body/ }).click();
   await page.getByRole("button", { name: "Use this week" }).click();
   await expect(hero(page, "Full body")).toBeVisible();
   await page.getByRole("button", { name: "Other routines" }).click();
