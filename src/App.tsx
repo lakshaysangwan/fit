@@ -1,13 +1,15 @@
+import type { ComponentType } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { createBrowserRouter, Navigate, Outlet, useRouteError } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AppShell } from "./components/AppShell";
 import { FirstDownload } from "./components/FirstDownload";
 import { GuestTransfer } from "./components/GuestTransfer";
 import { isGuest } from "./lib/guest";
+import { native } from "./lib/native";
 import { useSession } from "./lib/session";
 import { StoreProvider } from "./lib/store";
 import { CheckEmail } from "./pages/auth/CheckEmail";
@@ -53,6 +55,11 @@ function SignedOut() {
   return user && !isGuest(user) ? <Navigate to="/" replace /> : <Outlet />;
 }
 
+/** Starts afresh for a second link while the page of the first one is still open. */
+function EmailLink({ Page }: { Page: ComponentType }) {
+  return <Page key={useLocation().key} />;
+}
+
 function Crash() {
   console.error(useRouteError());
   return (
@@ -80,8 +87,8 @@ const router = createBrowserRouter([
         ],
       },
       // Email links work whether or not this browser is signed in.
-      { path: "/verify", element: <Verify /> },
-      { path: "/reset", element: <Reset /> },
+      { path: "/verify", element: <EmailLink Page={Verify} /> },
+      { path: "/reset", element: <EmailLink Page={Reset} /> },
       {
         element: <SignedIn />,
         children: [
@@ -108,6 +115,9 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+// One step forward, so that the back button returns to what was open.
+native?.onLink((page, isFirst) => void router.navigate(page, { replace: isFirst }));
 
 export function App() {
   return <RouterProvider router={router} />;

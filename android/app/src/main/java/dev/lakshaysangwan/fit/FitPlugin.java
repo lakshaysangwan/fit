@@ -1,9 +1,12 @@
 package dev.lakshaysangwan.fit;
 
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -12,6 +15,39 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** The few things the page needs from the window around it. */
 @CapacitorPlugin(name = "Fit")
 public class FitPlugin extends Plugin {
+
+    /** A link that opened the app, until the page takes it. Emailed links hold a secret, so it is handed over once and never logged. */
+    private String link;
+
+    @Override
+    public void load() {
+        Intent intent = getActivity().getIntent();
+        // Opening the app from the recent apps brings back the old intent, with a link that has been used.
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) keep(intent);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (keep(intent)) notifyListeners("link", new JSObject());
+    }
+
+    private boolean keep(Intent intent) {
+        Uri url = intent.getData();
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || url == null) return false;
+        link = url.toString();
+        return true;
+    }
+
+    @PluginMethod
+    public void takeLink(PluginCall call) {
+        JSObject answer = new JSObject();
+        if (link != null) answer.put("url", link);
+        link = null;
+        // When Android restarts the activity, for example after running out of memory, it must not find the link again.
+        getActivity().runOnUiThread(() -> getActivity().setIntent(new Intent(Intent.ACTION_MAIN)));
+        call.resolve(answer);
+    }
 
     /** Matches the system bars and the space behind the page to the page itself, which can differ from the phone's own mode. */
     @PluginMethod

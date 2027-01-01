@@ -1,7 +1,7 @@
 import { test as base } from "@playwright/test";
 import { randomIp } from "./helpers.ts";
 
-/** Console errors that say nothing about the app. */
+/** Errors that say nothing about the app. */
 const HARMLESS = [
   // The browser itself logs refused and offline requests, which several tests cause on purpose.
   /^Failed to load resource/,
@@ -16,9 +16,10 @@ export const test = base.extend({
   extraHTTPHeaders: async ({}, use) => use({ "cf-connecting-ip": randomIp() }),
   page: async ({ page }, use) => {
     const problems: string[] = [];
-    page.on("pageerror", (error) => problems.push(error.message));
+    const note = (text: string) => void (HARMLESS.some((harmless) => harmless.test(text)) || problems.push(text));
+    page.on("pageerror", (error) => note(error.message));
     page.on("console", (message) => {
-      if (message.type() === "error" && !HARMLESS.some((text) => text.test(message.text()))) problems.push(message.text());
+      if (message.type() === "error") note(message.text());
     });
     await use(page);
     base.expect(problems).toEqual([]);

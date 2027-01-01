@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Fit</string>
-    <string name="asset_statements" translatable="false">[{\"include\": \"https://fit.lakshaysangwan.dev/.well-known/assetlinks.json\"}]</string>
+    <!-- The first part is for password managers. Chrome needs the second to tell the website that the app is installed. -->
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://fit.lakshaysangwan.dev/.well-known/assetlinks.json\"}, {\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://fit.lakshaysangwan.dev\"}}]</string>
 </resources>

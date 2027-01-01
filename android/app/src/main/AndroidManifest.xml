@@ -31,6 +31,30 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Links to the website's pages open here. Everything else there, such as /api, stays with the browser. src/lib/links.ts has the same list. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="fit.lakshaysangwan.dev" />
+                <data android:path="/" />
+                <data android:path="/workout" />
+                <data android:path="/settings" />
+                <data android:path="/login" />
+                <data android:path="/signup" />
+                <data android:path="/check-email" />
+                <data android:path="/forgot" />
+                <data android:path="/verify" />
+                <data android:path="/reset" />
+                <data android:path="/week" />
+                <data android:path="/history" />
+                <data android:path="/progress" />
+                <data android:pathPrefix="/week/" />
+                <data android:pathPrefix="/history/" />
+                <data android:pathPrefix="/progress/" />
+                <data android:pathPrefix="/routines/" />
+            </intent-filter>
         </activity>
 
         <!-- Lends the CSV file to the app it is shared with. -->

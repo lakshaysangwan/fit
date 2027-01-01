@@ -30,6 +30,8 @@ export default defineConfig({
         theme_color: "#F6F8F9",
         background_color: "#F6F8F9",
         categories: ["fitness", "health"],
+        // Lets the website find out whether the Android app is installed (src/components/GetApp.tsx). "play" is the only name for Android.
+        related_applications: [{ platform: "play", id: "dev.lakshaysangwan.fit", url: "https://github.com/lakshaysangwan/fit/releases/latest" }],
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },

@@ -14,6 +14,8 @@ You can also choose **Continue without an account**. Those workouts stay only on
 
 Allow notifications when Fit asks at your first rest. The phone then rings when a rest is over, also when it is locked. Without them, the rest timer still works while Fit is on screen.
 
+Links to the website, such as the ones in Fit's emails, open in the app. If they open in the browser instead, turn on **Open supported links** in the phone's settings for Fit.
+
 Fit looks for a newer version on GitHub when you open it, at most once an hour, and tells you when there is one. You can also check in Settings. Installing it is up to you: open the new APK and it goes over the old one, with your data kept.
 
 ## How it works
@@ -21,6 +23,8 @@ Fit looks for a newer version on GitHub when you open it, at most once an hour, 
 The app holds the website's screens, packaged with [Capacitor](https://capacitorjs.com/docs/android). They come from the same code in `src/`, and talk to the same server. What the phone does differently is in two files: [native.android.ts](../src/lib/native.android.ts) and [update.android.ts](../src/lib/update.android.ts).
 
 The screens come from the app but are shown under the website's address. With the [website association](../public/.well-known/assetlinks.json), that lets a password manager offer the login saved for the website. Android keeps the app's data by address, so changing `server.hostname` in `capacitor.config.ts` would leave everyone's data behind.
+
+The same association lets links open the app. Which pages do is listed twice, in the [manifest](app/src/main/AndroidManifest.xml) for Android and in [links.ts](../src/lib/links.ts) for the app, and a test compares them. Everything else on the site, such as `/api`, stays with the browser. In Chrome, the website offers **Open in app** when version 2.1.0 or later is installed.
 
 Requests leave from Android rather than from the page, so the server needs no exception for the app and the session cookie stays out of reach of the page's code.
 
@@ -68,6 +72,6 @@ Leave out `--android-only` to release the website too. The app goes first, becau
 
 The original key lives outside Git in `%LOCALAPPDATA%\Fit\secrets.local`. The password file is encrypted for the current Windows user. Back up the PKCS12 file and store its password separately in a password manager. Copying the encrypted password file alone to another PC is insufficient. Updates require the original signing key.
 
-For a separate fork, use a new package name in `app/build.gradle` and `capacitor.config.ts`, and your own addresses in `vite.android.config.ts`, `src/lib/release.ts` and `scripts/release.ts`. Remove the inherited website association before using `./sign.ps1 -CreateKey` once. Publish your own package name and signing fingerprint using [Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
+For a separate fork, use a new package name in `app/build.gradle` and `capacitor.config.ts`, and your own addresses in the manifest, `strings.xml`, `vite.config.ts`, `vite.android.config.ts`, `src/lib/links.ts`, `src/lib/installedApp.ts`, `src/components/GetApp.tsx`, `src/lib/release.ts` and `scripts/release.ts`. Remove the inherited website association before using `./sign.ps1 -CreateKey` once. Publish your own package name and signing fingerprint using [Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
 
 The app uses `USE_EXACT_ALARM` for the rest timer. Google Play allows that only for alarm, timer and calendar apps, so check its policy before publishing there.

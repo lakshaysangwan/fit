@@ -50,6 +50,7 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 |---|---|
 | Installable web app, and the same screens packaged for Android | One codebase covers Android, iPhone and desktop. The Android app adds what a page cannot do, such as ringing while the phone is locked, and uses the same backend. |
 | The Android app works without an account, the website does not | A browser may clear its data at any time. In the app it stays until the app is uninstalled, and guests are told so before they start. |
+| Links to the website open the Android app, and the website never switches to it by itself | An emailed link belongs where the person is waiting for it. In the browser, **Open in app** leaves the choice to them. |
 | Android updates are downloaded from GitHub by hand | The app says when there is a newer version. Installing it by itself would need a permission that is too wide for a workout log. |
 | React, Hono, Drizzle and D1 on Cloudflare | One small stack for the whole app, and it fits the free plan. |
 | The device holds a full copy and the server syncs it | Screens are instant and work offline. |

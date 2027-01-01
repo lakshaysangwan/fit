@@ -1,9 +1,10 @@
 import { App } from "@capacitor/app";
-import { CapacitorHttp, registerPlugin, type HttpOptions } from "@capacitor/core";
+import { CapacitorHttp, registerPlugin, type HttpOptions, type PluginListenerHandle } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
+import { pageOfLink } from "./links";
 import type { Answer, Native as NativeApi } from "./native";
 import { createRestAlert } from "./restAlert";
 
@@ -16,6 +17,9 @@ const READ_TIMEOUT_MS = 30_000;
 const Window = registerPlugin<{
   setTheme(theme: { isDark: boolean; color: string }): Promise<void>;
   ready(): Promise<void>;
+  /** The link that opened the app, once. */
+  takeLink(): Promise<{ url?: string }>;
+  addListener(event: "link", listener: () => void): Promise<PluginListenerHandle>;
 }>("Fit");
 
 const ignore = () => undefined;
@@ -100,6 +104,16 @@ export const native: NativeApi = {
     await Share.share({ files: [uri] }).catch((error: unknown) => {
       if (!/cancel/i.test(String(error))) throw error;
     });
+  },
+  onLink(open) {
+    const take = async (isFirst: boolean) => {
+      const { url } = await Window.takeLink();
+      const page = url ? pageOfLink(url) : null;
+      // The start page only brings the app to the front: whoever is in a workout stays there.
+      if (page && new URL(page, location.origin).pathname !== "/") open(page, isFirst);
+    };
+    void Window.addListener("link", () => void take(false).catch(ignore));
+    void take(true).catch(ignore);
   },
   setRestEnd(endsAt) {
     if (endsAt !== null) asked ??= askToNotify().catch(ignore);

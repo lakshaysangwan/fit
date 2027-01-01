@@ -1,13 +1,16 @@
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { emailSchema, resetSchema } from "@shared/schemas";
 import { PasswordField } from "@/components/PasswordField";
 import { api, ApiError } from "@/lib/api";
+import { isGuest } from "@/lib/guest";
+import { native } from "@/lib/native";
 import { useSession } from "@/lib/session";
 import { AuthPage } from "./AuthPage";
+import { CHECK_EMAIL_PATH, useSignIn } from "./SignIn";
 import { EmailField, Form, PASSWORD_HINT, useForm, useTypedEmail } from "./form";
 
 /** What is kept in place of a link that has done its work. Too short to be a real one. */
@@ -65,13 +68,7 @@ export function Verify() {
       Sign in
     </Button>
   );
-  if (isUsed) {
-    return (
-      <AuthPage title="Email confirmed" intro="Go back to the app to continue, or sign in here.">
-        {signIn}
-      </AuthPage>
-    );
-  }
+  if (isUsed) return <EmailConfirmed signIn={signIn} />;
   if (!token) {
     const [title, intro] = problem
       ? ["This link did not work", "It has expired or was already used. If you have confirmed your email before, just sign in. If not, you can get a new link there."]
@@ -88,6 +85,40 @@ export function Verify() {
       <Alert severity="error">{problem.message}</Alert>
       <Button size="large" variant="contained" onClick={() => void confirm()}>
         Try again
+      </Button>
+    </AuthPage>
+  );
+}
+
+/** In the app, the link opens where someone is waiting for it, so the password they have just typed can sign them in. */
+function EmailConfirmed({ signIn }: { signIn: ReactNode }) {
+  const { user, unconfirmed } = useSession();
+  const navigate = useNavigate();
+  const logIn = useSignIn();
+  const [isBusy, setBusy] = useState(false);
+  const { email, password } = unconfirmed ?? {};
+  const isMember = !!user && !isGuest(user);
+  if (!isMember && !(email && password)) {
+    return (
+      <AuthPage title="Email confirmed" intro={native ? "Sign in to continue." : "Go back to the app to continue, or sign in here."}>
+        {signIn}
+      </AuthPage>
+    );
+  }
+  const goOn = async () => {
+    setBusy(true);
+    try {
+      if (!isMember) await logIn(email!, password!);
+      await navigate("/", { replace: true });
+    } catch {
+      // That page has an answer for everything that can go wrong here.
+      await navigate(CHECK_EMAIL_PATH, { replace: true });
+    }
+  };
+  return (
+    <AuthPage title="Email confirmed" intro="Everything is ready.">
+      <Button size="large" variant="contained" loading={isBusy} onClick={() => void goOn()}>
+        Continue
       </Button>
     </AuthPage>
   );

@@ -42,6 +42,32 @@ test("sign up, open the link elsewhere, and the app lets you in by itself", asyn
   await expect(heading(page, "Today")).toBeVisible();
 });
 
+/** What the Android app does with a link that opens it: a step to that page, without loading anything. */
+const openInApp = (page: Page, link: string) =>
+  page.evaluate((to) => {
+    window.history.pushState({ idx: ((window.history.state as { idx?: number } | null)?.idx ?? 0) + 1, key: to }, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+  }, new URL(link).pathname + new URL(link).hash);
+
+test("a link that opens in the app itself signs in whoever was waiting for it", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/signup");
+  await emailField(page).fill(email);
+  await passwordField(page).fill(PASSWORD);
+  await button(page, "Create account").click();
+  await expect(heading(page, "Check your email")).toBeVisible();
+
+  const link = await emailedLink(email, "verify");
+  await openInApp(page, link.replace(/#.*/, "#not-the-right-one"));
+  await expect(heading(page, "This link did not work")).toBeVisible();
+  // The second link starts afresh, although the page is already open.
+  await openInApp(page, link);
+  await expect(heading(page, "Email confirmed")).toBeVisible();
+  expect(page.url()).not.toContain("#");
+  await button(page, "Continue").click();
+  await expect(heading(page, "Today")).toBeVisible();
+});
+
 test("mistakes show at their field, which gets the focus, and go away when it changes", async ({ page }) => {
   await page.goto("/signup");
   await emailField(page).fill("not an email");
