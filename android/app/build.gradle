@@ -1,0 +1,34 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'dev.lakshaysangwan.fit'
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId 'dev.lakshaysangwan.fit'
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 3
+        versionName '2.0.0'
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            // The plugins are found by name at run time. Shrinking would save little and make release differ from what was tested.
+            minifyEnabled false
+        }
+    }
+    sourceSets {
+        // Made by npm run build:android:debug. Its screens replace the production ones, in the debug app only.
+        debug.assets.srcDirs += '../web-debug'
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

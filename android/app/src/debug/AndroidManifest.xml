@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Lets the debug app talk to a local server without encryption. Release builds never do. -->
+    <application
+        android:label="Fit debug"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:label,android:usesCleartextTraffic" />
+</manifest>

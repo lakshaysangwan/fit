@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Metric, Workout } from "@shared/schemas";
+import { native } from "@/lib/native";
 import { nextTarget } from "./editing";
 import { buzz } from "./platform";
 import { remembered } from "./remembered";
@@ -47,6 +48,13 @@ export function restingSince(workout: Workout, metricOf: (exerciseId: string) =>
   return last.doneAt;
 }
 
+/** The moment the rest is over, in milliseconds. Null when there is none, or it was skipped. */
+export function restEndsAt(since: number | null, restS: number, change: RestChange | null): number | null {
+  if (since === null || restS === 0) return null;
+  const { extraS, isSkipped } = changeFor(since, change);
+  return isSkipped ? null : since + (restS + extraS) * 1_000;
+}
+
 /** When there is nothing left to show, in milliseconds. */
 const goneAt = (since: number | null, restS: number, change: RestChange | null) =>
   since === null || restS === 0 ? 0 : since + (restS + changeFor(since, change).extraS + LINGER_S) * 1_000;
@@ -90,14 +98,17 @@ function useSignal(rest: Rest | null): void {
   const counting = useRef<number | null>(null);
   const since = rest?.since ?? null;
   const isOver = rest?.isOver ?? false;
+  const totalS = rest?.totalS ?? 0;
   useEffect(() => {
     if (isOver && counting.current === since && signalledFor !== since) {
       signalledFor = since;
+      // The phone's own alert has already said so.
+      if (since !== null && native?.isRestAlerted(since + totalS * 1_000)) return;
       buzz(REST_OVER_BUZZ);
       void chime();
     }
     counting.current = isOver ? null : since;
-  }, [isOver, since]);
+  }, [isOver, since, totalS]);
 }
 
 /** The rest after the last set of the workout in progress, for any screen that shows it. Null when there is none. */
@@ -110,6 +121,15 @@ export function useRest(): Rest | null {
   const rest = restAt(since, settings.restS, change, Math.max(now, since ?? 0));
   useSignal(rest);
   return rest;
+}
+
+/** In the Android app, tells the phone when the rest ends, so it can ring while the app is out of sight. */
+export function useRestAlert(): void {
+  const { active, settings, exerciseOf } = useStore();
+  const change = changed.use();
+  const endsAt = restEndsAt(active && restingSince(active, (id) => exerciseOf(id).metric), settings.restS, change);
+  useEffect(() => native?.setRestEnd(endsAt), [endsAt]);
+  useEffect(() => () => native?.setRestEnd(null), []);
 }
 
 const update = ({ since }: Rest, next: (before: RestChange) => RestChange) => changed.set(next(changeFor(since, changed.get())));

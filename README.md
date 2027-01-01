@@ -18,6 +18,8 @@ Sign in online the first time. After that, log workouts offline and sync when yo
 - **Runs:** log distance and time, or parts at different speeds for treadmill intervals.
 - **Weekly plan:** the Week tab lets you schedule sessions, move missed sessions and choose whether changes apply this week or every week.
 - **Progress:** totals by week, month or year, with records and a chart for each exercise.
+- **Rest timer:** counts down after each set. The Android app also rings when the phone is locked.
+- **No account needed in the Android app:** guests keep their workouts on the phone only, and can move them into an account later.
 - **Offline first:** everything is saved on the device and syncs between devices later.
 - **Your data:** download it as CSV, or delete the account and everything in it.
 
@@ -25,7 +27,7 @@ It works on phones, tablets and computers, in light and dark mode. Navigation us
 
 ## Built with
 
-React, TypeScript, Material UI and Dexie in the browser. Hono, Drizzle and D1 on Cloudflare Workers. Tested with Vitest and Playwright.
+React, TypeScript, Material UI and Dexie in the browser. Hono, Drizzle and D1 on Cloudflare Workers. The Android app packages the same screens with Capacitor. Tested with Vitest and Playwright.
 
 ## Run it
 
@@ -62,6 +64,20 @@ npx wrangler secret put RESEND_API_KEY           # a Resend key for your domain
 
 Sign-up stays closed until the email key is set. To make the app invite-only, also set a `SIGNUP_CODE` secret.
 
+### Release
+
+`npm run release` checks everything a release needs: a clean `main`, versions, all tests, the website build and the signed APK. It publishes nothing until you add `--publish`.
+
+```sh
+npm run release -- --web-only --publish                  # the website
+npm run release -- --android-only --notes notes.md --publish   # the Android app
+npm run release -- --notes notes.md --publish            # both, the app first
+```
+
+It stops at the first problem and says what was done. Running it again after a fix is safe. Building and signing the app needs Windows, see [Android installation and builds](android/README.md).
+
+Installed Android apps keep using the version they have, so changes to the API must keep working with older ones.
+
 It fits the free plans of Cloudflare and Resend. Limits on sign-up, sign-in and emails are in [wrangler.jsonc](wrangler.jsonc) and [worker/lib/limits.ts](worker/lib/limits.ts).
 
 ## Where things are
@@ -71,6 +87,7 @@ It fits the free plans of Cloudflare and Resend. Limits on sign-up, sign-in and 
 | `src/` | The app. Screens read only from the database on the device. |
 | `worker/` | The API: accounts and sync |
 | `shared/` | Data rules used by both |
+| `android/` | The Android app around the screens |
 | `docs/` | [What it does and why](docs/PRD.md) |
 
 ## Credits

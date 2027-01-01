@@ -14,8 +14,9 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useRef, type RefObject } from "react";
 import { Link, NavLink, NavigationType, Outlet, useLocation, useNavigationType } from "react-router";
 import { useNow } from "@/lib/hooks";
+import { native } from "@/lib/native";
 import { useNotifyContext } from "@/lib/notify";
-import { useRest } from "@/lib/rest";
+import { useRest, useRestAlert } from "@/lib/rest";
 import { useScrollMemory } from "@/lib/scroll";
 import { useStore } from "@/lib/store";
 import { formatDuration } from "@/lib/units";
@@ -40,6 +41,7 @@ export function AppShell() {
   const main = useScrollMemory<HTMLElement>("main", pathname);
   usePageFocus(main);
   usePageMessages();
+  useRestAlert();
   return (
     <Box sx={{ display: "flex", flexDirection: { xs: "column-reverse", [WIDE]: "row" }, height: "100dvh", bgcolor: "background.default" }}>
       <Box
@@ -58,7 +60,7 @@ export function AppShell() {
         <Navigation hiddenOnPhone={isFullScreen} />
         {/* Beside the page rather than over it, so the last buttons of a page are never hidden underneath. */}
         <Box sx={{ display: "grid", gap: 1, mt: { [WIDE]: "auto" }, px: { xs: 2, [WIDE]: 1 }, py: 1, "&:empty": { display: "none" } }}>
-          <UpdateNotice isHidden={isFullScreen} />
+          <UpdateNotice isHidden={isFullScreen || (!!native && !!active)} />
           {active && pathname !== "/" && !isFullScreen && <ResumeBar name={active.name} startedAt={active.startedAt} />}
         </Box>
       </Box>

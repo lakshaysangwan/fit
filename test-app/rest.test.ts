@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Metric, Workout, WorkoutSet } from "@shared/schemas";
-import { LINGER_S, restAt, restingSince } from "@/lib/rest";
+import { LINGER_S, restAt, restEndsAt, restingSince } from "@/lib/rest";
 import { EMPTY_SET } from "@/lib/training";
 
 const T = 1_000_000;
@@ -46,4 +46,17 @@ describe("the countdown", () => {
     expect(at(10, { since: T - 1, extraS: 60, isSkipped: true })).toMatchObject({ leftS: 80, totalS: 90 });
   });
   it("is off when the rest is set to zero", () => expect(at(0, null, 0)).toBeNull());
+});
+
+describe("when the phone should ring", () => {
+  it("is the end of the rest, with the time that was added to it", () => {
+    expect(restEndsAt(T, 90, null)).toBe(T + 90_000);
+    expect(restEndsAt(T, 90, { since: T, extraS: 30, isSkipped: false })).toBe(T + 120_000);
+    expect(restEndsAt(T, 90, { since: T - 1, extraS: 30, isSkipped: true })).toBe(T + 90_000);
+  });
+  it("is never without a rest", () => {
+    expect(restEndsAt(null, 90, null)).toBeNull();
+    expect(restEndsAt(T, 0, null)).toBeNull();
+    expect(restEndsAt(T, 90, { since: T, extraS: 0, isSkipped: true })).toBeNull();
+  });
 });

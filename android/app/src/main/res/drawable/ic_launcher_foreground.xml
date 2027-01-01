@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dumbbell from public/icon.svg, with the margin Android needs to cut its own shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M176,236h160v40h-160z M152,152h12a20,20 0 0 1 20,20v168a20,20 0 0 1 -20,20h-12a20,20 0 0 1 -20,-20v-168a20,20 0 0 1 20,-20z M348,152h12a20,20 0 0 1 20,20v168a20,20 0 0 1 -20,20h-12a20,20 0 0 1 -20,-20v-168a20,20 0 0 1 20,-20z M100,196h4a16,16 0 0 1 16,16v88a16,16 0 0 1 -16,16h-4a16,16 0 0 1 -16,-16v-88a16,16 0 0 1 16,-16z M408,196h4a16,16 0 0 1 16,16v88a16,16 0 0 1 -16,16h-4a16,16 0 0 1 -16,-16v-88a16,16 0 0 1 16,-16z" />
+    </group>
+</vector>

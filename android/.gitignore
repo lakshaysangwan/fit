@@ -7,3 +7,10 @@ local.properties
 *.apk
 *.idsig
 .idea/
+
+# Written by npm run build:android
+web/
+web-debug/
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

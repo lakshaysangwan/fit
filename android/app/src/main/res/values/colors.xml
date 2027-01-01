@@ -1,0 +1,5 @@
+<resources>
+    <color name="brand">#0E6B45</color>
+    <!-- background.default from src/theme.ts -->
+    <color name="page">#F6F8F9</color>
+</resources>

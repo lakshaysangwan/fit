@@ -1,21 +1,15 @@
+import CloseIcon from "@mui/icons-material/CloseRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { useRegisterSW } from "virtual:pwa-register/react";
+import IconButton from "@mui/material/IconButton";
+import { useUpdate } from "@/lib/update";
 import { WIDE } from "@/theme";
 
-const CHECK_EVERY_MS = 3_600_000;
-
-/** Offers a new version when one is ready. AppShell hides this during a workout, so nothing interrupts a set. */
+/** Offers a new version when there is one. AppShell hides this during a workout, so nothing interrupts a set. */
 export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
-  const {
-    needRefresh: [isReady],
-    updateServiceWorker,
-  } = useRegisterSW({
-    onRegisteredSW: (_url, registration) => {
-      if (registration) window.setInterval(() => void registration.update().catch(() => undefined), CHECK_EVERY_MS);
-    },
-  });
-  if (!isReady || isHidden) return null;
+  const update = useUpdate();
+  if (!update || isHidden) return null;
+  const { text, button, href, onClick, dismiss } = update;
   return (
     <Box
       role="status"
@@ -24,7 +18,6 @@ export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
         // The navigation rail on a wide screen has room for a few words below each other.
         flexDirection: { [WIDE]: "column" },
         alignItems: "center",
-        justifyContent: "space-between",
         pl: { xs: 2, [WIDE]: 0.5 },
         pr: 0.5,
         pt: { [WIDE]: 1 },
@@ -34,10 +27,15 @@ export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
         textAlign: { [WIDE]: "center" },
       }}
     >
-      A new version is ready
-      <Button onClick={() => void updateServiceWorker(true)} sx={{ paddingInline: 1 }}>
-        Update
+      <Box sx={{ flex: { xs: 1, [WIDE]: "none" } }}>{text}</Box>
+      <Button {...(href ? { href, target: "_blank", rel: "noopener" } : { onClick })} sx={{ paddingInline: 1 }}>
+        {button}
       </Button>
+      {dismiss && (
+        <IconButton aria-label="Not now" onClick={dismiss}>
+          <CloseIcon />
+        </IconButton>
+      )}
     </Box>
   );
 }

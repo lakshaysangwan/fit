@@ -9,7 +9,8 @@ export interface Native {
   /** Sends a request to the server from outside the page, with the session cookie. Rejects when there is no answer. */
   request(method: "GET" | "POST", path: string, body?: string): Promise<Answer>;
   buzz(pattern: number | number[]): void;
-  keepScreenOn(isOn: boolean): void;
+  /** The installed version, like "2.0.0". */
+  version(): Promise<string>;
   /** Opens the phone's own sheet for saving or sending a file. */
   shareFile(name: string, text: string): Promise<void>;
   /** When the rest in progress ends, or null without one. */

@@ -7,6 +7,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import { useColorScheme } from "@mui/material/styles";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Typography from "@mui/material/Typography";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -23,6 +24,7 @@ import { api, ApiError } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
 import { isGuest } from "@/lib/guest";
 import { useSheet } from "@/lib/hooks";
+import { native } from "@/lib/native";
 import { useNotify } from "@/lib/notify";
 import { useSession } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -71,6 +73,7 @@ export function Settings() {
       <DataSection />
       <InstallSection />
       {isGuest(user) ? <GuestAccount /> : <AccountSection />}
+      <AppVersion />
     </Page>
   );
 }
@@ -107,12 +110,16 @@ const workouts = (n: number) => `${n} ${n === 1 ? "workout" : "workouts"}`;
 
 function DataSection() {
   const { finished, exerciseOf, settings, sync } = useStore();
+  const notify = useNotify();
   const download = () => {
     // The BOM tells Excel the file is UTF-8, so names with accents or emoji survive.
-    const file = new Blob(["\uFEFF", toCsv(finished, exerciseOf, settings)], { type: "text/csv;charset=utf-8" });
+    const text = `\uFEFF${toCsv(finished, exerciseOf, settings)}`;
+    const name = `fit-workouts-${new Date().toLocaleDateString("sv")}.csv`;
+    if (native) return void native.shareFile(name, text).catch(() => notify("Could not share the file. Try again."));
+    const file = new Blob([text], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
-    link.download = `fit-workouts-${new Date().toLocaleDateString("sv")}.csv`;
+    link.download = name;
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -134,6 +141,13 @@ function DataSection() {
       </Group>
     </Section>
   );
+}
+
+/** Only in the Android app. The website is always the newest one. */
+function AppVersion() {
+  const [version, setVersion] = useState<string>();
+  useEffect(() => void native?.version().then(setVersion, () => undefined), []);
+  return version ? <Typography sx={{ color: "text.secondary", textAlign: "center" }}>Fit {version}</Typography> : null;
 }
 
 function InstallSection() {

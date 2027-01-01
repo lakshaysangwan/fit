@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { native } from "@/lib/native";
 import { isInstalled, isIos } from "./platform";
 
 interface InstallPromptEvent extends Event {
@@ -35,7 +36,7 @@ export function useInstall(): { installed: boolean; install: (() => Promise<void
 /** Settings only shows installation help on devices that can use it. */
 export function useInstallHelp() {
   const { installed, install } = useInstall();
-  if (installed) return null;
+  if (native || installed) return null;
   if (install) return { text: "Opens full screen, and works without a connection.", install };
   if (isIos) return { text: "In Safari, tap Share, then Add to Home Screen. It opens full screen, and works without a connection.", install: null };
   return null;

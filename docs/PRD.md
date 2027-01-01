@@ -48,7 +48,9 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 
 | Decision | Why |
 |---|---|
-| Installable web app and Android launcher | One codebase covers Android, iPhone and desktop. The Android APK opens the same app and uses the same backend. |
+| Installable web app, and the same screens packaged for Android | One codebase covers Android, iPhone and desktop. The Android app adds what a page cannot do, such as ringing while the phone is locked, and uses the same backend. |
+| The Android app works without an account, the website does not | A browser may clear its data at any time. In the app it stays until the app is uninstalled, and guests are told so before they start. |
+| Android updates are downloaded from GitHub by hand | The app says when there is a newer version. Installing it by itself would need a permission that is too wide for a workout log. |
 | React, Hono, Drizzle and D1 on Cloudflare | One small stack for the whole app, and it fits the free plan. |
 | The device holds a full copy and the server syncs it | Screens are instant and work offline. |
 | Anyone can sign up, with an emailed link to confirm the address | Friends can join without asking. An invite code can be switched on later without new code. |
@@ -58,5 +60,5 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 ## Known limits
 
 - **Two devices editing the same workout at once:** the newest change wins for the whole workout.
-- **Rest timer:** it cannot ring while the phone is locked. Web apps cannot schedule local alerts.
+- **Rest timer on the website:** it cannot ring while the phone is locked. Web apps cannot schedule local alerts. The Android app can.
 - **Sign-in on Cloudflare's free plan:** checking a password takes about 15 ms of processor time, measured on another app with the same check, against a 10 ms limit that Cloudflare enforces loosely. Fine for a few people. If sign-in ever fails with error 1102, the fix is the $5 a month plan, with no code change.
