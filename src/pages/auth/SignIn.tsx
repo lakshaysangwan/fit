@@ -5,6 +5,7 @@ import TextField from "@mui/material/TextField";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema, signupSchema, type User } from "@shared/schemas";
+import { GetApp } from "@/components/GetApp";
 import { GuestNotice, GuestStart } from "@/components/GuestStart";
 import { PasswordField } from "@/components/PasswordField";
 import { api, ApiError } from "@/lib/api";
@@ -88,6 +89,7 @@ export function Login() {
         </Button>
       </Otherwise>
       <GuestStart />
+      <GetApp />
     </AuthPage>
   );
 }
@@ -164,6 +166,7 @@ export function Signup() {
         </Otherwise>
       )}
       <GuestStart />
+      <GetApp />
     </AuthPage>
   );
 }

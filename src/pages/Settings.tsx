@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GuestAccount } from "@/components/GuestAccount";
+import { canGetApp, GetAppRow } from "@/components/GetApp";
 import { Group } from "@/components/Group";
 import { useInstallHelp } from "@/lib/install";
 import { Page, Section } from "@/components/Page";
@@ -135,17 +136,21 @@ function DataSection() {
 
 function InstallSection() {
   const help = useInstallHelp();
-  if (!help) return null;
+  const offersApp = canGetApp();
+  if (!help && !offersApp) return null;
   return (
     <Section title="On this device">
       <Group>
-        <Row label="Add to home screen" hint={help.text}>
-          {help.install && (
-            <Button variant="contained" color="tonal" onClick={() => void help.install?.()}>
-              Install
-            </Button>
-          )}
-        </Row>
+        {offersApp && <GetAppRow />}
+        {!offersApp && help && (
+          <Row label="Add to home screen" hint={help.text}>
+            {help.install && (
+              <Button variant="contained" color="tonal" onClick={() => void help.install?.()}>
+                Install
+              </Button>
+            )}
+          </Row>
+        )}
       </Group>
     </Section>
   );
