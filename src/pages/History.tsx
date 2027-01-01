@@ -4,16 +4,18 @@ import Button from "@mui/material/Button";
 import NativeSelect from "@mui/material/NativeSelect";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Typography from "@mui/material/Typography";
-import { useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { AddPastWorkout } from "@/components/AddPastWorkout";
 import { Group } from "@/components/Group";
 import { ListDetail } from "@/components/ListDetail";
 import { EmptyState, Page, Section } from "@/components/Page";
+import { SearchField } from "@/components/SearchField";
 import { WorkoutRow } from "@/components/WorkoutRow";
-import { byMonth, repeatedNames, withName } from "@/lib/historyList";
+import { byMonth, repeatedNames, searchWorkouts, withName } from "@/lib/historyList";
 import { useSheet } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
+import { TOUCH_TARGET } from "@/theme";
 
 const ALL = "";
 /** Two years of rows take seconds to draw on a slow phone. */
@@ -52,18 +54,28 @@ function NothingYet({ onAdd }: { onAdd(): void }) {
 }
 
 function WorkoutList({ onAdd }: { onAdd(): void }) {
-  const { finished, routines } = useStore();
+  const { finished, routines, exerciseOf } = useStore();
+  const [query, setQuery] = useState("");
+  const search = useDeferredValue(query).trim();
   const [name, setName] = useState<string | null>(null);
   const [from, setFrom] = useState<string | null>(null);
   const [monthCount, setMonthCount] = useState(MONTHS_AT_ONCE);
   const names = useMemo(() => repeatedNames(finished, routines), [finished, routines]);
   // The chosen name can disappear, for example when its routine is renamed.
   const shownName = names.some((each) => each.name === name) ? name : null;
-  const months = useMemo(() => byMonth(withName(finished, routines, shownName)), [finished, routines, shownName]);
+  const { workouts, through } = useMemo(() => searchWorkouts(withName(finished, routines, shownName), routines, exerciseOf, search), [finished, routines, exerciseOf, shownName, search]);
+  const months = useMemo(() => byMonth(workouts), [workouts]);
   const first = Math.max(0, months.findIndex((month) => month.name === from));
   const end = first + monthCount;
   const startAt = (month: string) => {
     setFrom(month);
+    setMonthCount(MONTHS_AT_ONCE);
+  };
+
+  const find = (next: string) => {
+    setQuery(next);
+    // A month chosen earlier would hide newer results.
+    setFrom(null);
     setMonthCount(MONTHS_AT_ONCE);
   };
 
@@ -76,6 +88,7 @@ function WorkoutList({ onAdd }: { onAdd(): void }) {
         </Button>
       }
     >
+      {finished.length > 1 && <SearchField label="Search workouts and exercises" placeholder="Workout, exercise or month" value={query} onChange={find} />}
       {(names.length > 1 || months.length > 1) && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {names.length > 1 && (
@@ -99,17 +112,42 @@ function WorkoutList({ onAdd }: { onAdd(): void }) {
           )}
         </Box>
       )}
+      <Typography role="status" variant="body2" sx={{ color: "text.secondary", "&:empty": { display: "none" } }}>
+        {search && workouts.length > 0 && `${workouts.length} ${workouts.length === 1 ? "workout" : "workouts"} found`}
+      </Typography>
+      {search && !workouts.length && <NothingFound query={search} within={shownName} onClear={() => find("")} onSearchAll={() => setName(null)} />}
       {months.slice(first, end).map((month) => (
         <Section key={month.name} title={month.name}>
           <Group>
             {month.workouts.map((workout) => (
-              <WorkoutRow key={workout.id} workout={workout} />
+              <WorkoutRow key={workout.id} workout={workout} foundBy={through.get(workout.id)} />
             ))}
           </Group>
         </Section>
       ))}
       {end < months.length && <Button onClick={() => setMonthCount(monthCount + MONTHS_AT_ONCE)}>Show earlier workouts</Button>}
     </Page>
+  );
+}
+
+interface NothingFoundProps {
+  query: string;
+  /** The name the list is narrowed to, which may be why there is nothing. */
+  within: string | null;
+  onClear(): void;
+  onSearchAll(): void;
+}
+
+function NothingFound({ query, within, onClear, onSearchAll }: NothingFoundProps) {
+  return (
+    <Box sx={{ display: "grid", justifyItems: "start", gap: 1.5, py: 2 }}>
+      <Typography role="status" sx={{ overflowWrap: "anywhere" }}>
+        No {within ? `${within} workouts` : "workouts"} match “{query}”.
+      </Typography>
+      <Button variant="contained" color="tonal" onClick={within ? onSearchAll : onClear}>
+        {within ? "Search all workouts" : "Clear search"}
+      </Button>
+    </Box>
   );
 }
 
@@ -123,7 +161,7 @@ interface ChoiceProps {
 /** The phone's own list to choose from, which stays easy to use with two years of months in it. */
 function Choice({ label, value, onChange, children }: ChoiceProps) {
   return (
-    <NativeSelect value={value} onChange={(event) => onChange(event.target.value)} input={<OutlinedInput />} inputProps={{ "aria-label": label }} sx={{ flex: "1 1 8.5rem", minWidth: 0, minHeight: 48, bgcolor: "background.paper", "& select": { py: 1.25 } }}>
+    <NativeSelect value={value} onChange={(event) => onChange(event.target.value)} input={<OutlinedInput />} inputProps={{ "aria-label": label }} sx={{ flex: "1 1 8.5rem", minWidth: 0, bgcolor: "background.paper", "& select": { boxSizing: "border-box", height: "auto", minHeight: TOUCH_TARGET, py: 1.25 } }}>
       {children}
     </NativeSelect>
   );

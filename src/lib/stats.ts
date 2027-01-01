@@ -1,4 +1,5 @@
 import type { Metric } from "@shared/schemas";
+import { formatDay } from "./dates";
 import { formatChange, formatPaceChange, labelOf, OVERALL_SUMS, QUANTITY_OF, SUMS, sumsFor, type Quantity, type SumKey, type Units } from "./figures";
 import { bestsOf, changeFrom, totalsOf, type Session } from "./totals";
 import { formatMeasure, MEASURES, type Measure } from "./training";
@@ -31,7 +32,7 @@ const sumStat = (key: SumKey, exerciseId?: string): Stat => ({
   formatChange: (change, units) => formatChange(key, change, units),
 });
 
-const bestId = (measure: Measure) => `best:${measure}`;
+export const bestId = (measure: Measure) => `best:${measure}`;
 
 const bestStat = (measure: Measure): Stat => {
   const { label, lowerIsBetter } = MEASURES[measure];
@@ -128,6 +129,18 @@ export const pointsOf = (sessions: Session[], stat: Stat): Point[] =>
       return value === null ? [] : [{ at: session.at, value, workoutId: session.workout.id }];
     })
     .reverse();
+
+/**
+ * "Last time 80 kg, +25 kg since Mon, 23 Mar": where the line of a chart ends, and how far that is from where it starts.
+ * Null for amounts, which have bars, and until there are two points. `points` must be oldest first.
+ */
+export function trendText(points: Point[], stat: Stat, units: Units): string | null {
+  const [first, last] = [points[0], points.at(-1)];
+  if (stat.chart !== "line" || !first || !last || first === last) return null;
+  const change = last.value - first.value;
+  const isSame = stat.format(Math.abs(change), units) === stat.format(0, units);
+  return `Last time ${stat.format(last.value, units)}, ${isSame ? "the same as on" : `${stat.formatChange(change, units)} since`} ${formatDay(first.at)}`;
+}
 
 const isBest = ({ id }: Stat) => id.startsWith("best:");
 export const bestStats = (stats: Stat[]) => stats.filter(isBest);

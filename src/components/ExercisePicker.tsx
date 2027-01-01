@@ -1,16 +1,12 @@
 import AddIcon from "@mui/icons-material/AddRounded";
 import BackIcon from "@mui/icons-material/ArrowBackRounded";
 import CheckIcon from "@mui/icons-material/CheckRounded";
-import ClearIcon from "@mui/icons-material/CloseRounded";
-import SearchIcon from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
-import InputAdornment from "@mui/material/InputAdornment";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +19,7 @@ import { rowAction, WIDE } from "@/theme";
 import { Announcement } from "./Announcement";
 import { CreateExercise } from "./CreateExercise";
 import { Group } from "./Group";
+import { SearchField } from "./SearchField";
 
 /** The dataset's anatomy terms, grouped the way people plan training. */
 const GROUPS: Record<string, string[]> = {
@@ -119,50 +116,12 @@ function PickerContent({ task, isWide }: { task: Task; isWide: boolean }) {
           {isReplacing ? "Replace exercise" : "Add exercises"}
         </Typography>
       </Box>
-      <SearchField value={view.query} onChange={(query) => change({ query })} isWide={isWide} />
+      <SearchField label="Search exercises" placeholder="Search, for example bench or run" value={view.query} onChange={(query) => change({ query })} autoFocus={isWide} blurOnEnter={!isWide} sx={{ mx: 2, mt: 1 }} />
       <GroupFilter value={view.group} onChange={(group) => change({ group })} />
       <Results view={view} without={replaced} chosen={isReplacing ? null : chosen} onTap={tap} onShowAll={() => change({ group: null })} onCreate={create.show} />
       {!isReplacing && <AddBar count={chosen.length} onAdd={() => task.onAdd(chosen)} />}
       <CreateExercise open={create.open} name={view.query.trim()} onClose={create.hide} onCreated={created} />
     </>
-  );
-}
-
-function SearchField({ value, onChange, isWide }: { value: string; onChange(value: string): void; isWide: boolean }) {
-  const input = useRef<HTMLInputElement>(null);
-  const clear = () => {
-    onChange("");
-    input.current?.focus();
-  };
-  return (
-    <TextField
-      autoFocus={isWide}
-      inputRef={input}
-      placeholder="Search, for example bench or run"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      // Typing again after adding something starts a new search.
-      onFocus={(e) => e.target.select()}
-      // "Search" on a phone's keyboard puts the keyboard away, which leaves more room for the results.
-      onKeyDown={(e) => e.key === "Enter" && !isWide && input.current?.blur()}
-      sx={{ mx: 2, mt: 1 }}
-      slotProps={{
-        htmlInput: { role: "searchbox", "aria-label": "Search exercises", enterKeyHint: "search", autoCapitalize: "none", autoCorrect: "off", spellCheck: false },
-        input: {
-          sx: { borderRadius: 999, bgcolor: "background.paper", pr: 0.5 },
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon />
-            </InputAdornment>
-          ),
-          endAdornment: value && (
-            <IconButton aria-label="Clear search" onClick={clear}>
-              <ClearIcon />
-            </IconButton>
-          ),
-        },
-      }}
-    />
   );
 }
 

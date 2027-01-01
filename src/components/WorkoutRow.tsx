@@ -12,8 +12,14 @@ import { RecordMark } from "./RecordMark";
 import { RowLink } from "./RowLink";
 import { ScreenReaderText } from "./ScreenReaderText";
 
+interface Props {
+  workout: Saved<Workout>;
+  /** The exercises a search found it by. They take the place of the whole list, where they could be cut off. */
+  foundBy?: string[];
+}
+
 /** One finished workout, to be told from the others at a glance. It is an `<li>`, so put it in a `Group`. */
-export function WorkoutRow({ workout }: { workout: Saved<Workout> }) {
+export function WorkoutRow({ workout, foundBy }: Props) {
   const { exerciseOf, settings } = useStore();
   const { records } = useTraining();
   const names = [...new Set(workout.entries.map((entry) => exerciseOf(entry.exerciseId).name))].join(", ");
@@ -25,8 +31,8 @@ export function WorkoutRow({ workout }: { workout: Saved<Workout> }) {
         <Typography variant="h3" component="p" noWrap>
           {workout.name}
         </Typography>
-        <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
-          {names || "No sets yet"}
+        <Typography variant="body2" noWrap={!foundBy} sx={foundBy ? { color: "text.primary", fontWeight: 600 } : { color: "text.secondary" }}>
+          {foundBy?.join(", ") ?? (names || "No sets yet")}
         </Typography>
       </Box>
       <Box sx={{ ml: "auto", textAlign: "right", whiteSpace: "nowrap" }}>

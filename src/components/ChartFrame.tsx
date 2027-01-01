@@ -10,6 +10,9 @@ const HEADROOM = 24;
 /** From here on towards an edge, labels lean inwards, as centred ones would stick out. Fits labels of up to twice this. */
 const EDGE = 0.2;
 
+/** Narrower than this, counted in letters so that it grows with the text size, a line's dates only fit at its two ends. */
+const ONLY_END_DATES = "@container (max-width: 14rem)";
+
 const percent = (share: number) => `${share * 100}%`;
 /** How far a label at this place shifts left, so that it never leaves the chart. */
 export function shiftAt(x: number): string {
@@ -72,9 +75,9 @@ export function ChartFrame({ label, data, active, onActive, inset = 0, children 
         ))}
         <Box sx={{ position: "absolute", insetBlock: 0, insetInline: `${inset}px` }}>{children}</Box>
       </Box>
-      <Box aria-hidden sx={{ gridColumn: 2, position: "relative", height: "1.3em", mx: `${inset}px` }}>
-        {dates.map(({ label: text, at }) => (
-          <Box key={at} component="span" sx={{ position: "absolute", left: percent(at), transform: `translateX(${inset ? shiftAt(at) : "-50%"})`, whiteSpace: "nowrap" }}>
+      <Box aria-hidden sx={{ gridColumn: 2, position: "relative", height: "1.3em", mx: `${inset}px`, containerType: "inline-size" }}>
+        {dates.map(({ label: text, at }, i) => (
+          <Box key={at} component="span" sx={{ position: "absolute", left: percent(at), transform: `translateX(${inset ? shiftAt(at) : "-50%"})`, whiteSpace: "nowrap", [ONLY_END_DATES]: { display: inset && i > 0 && i < dates.length - 1 ? "none" : undefined } }}>
             {text}
           </Box>
         ))}

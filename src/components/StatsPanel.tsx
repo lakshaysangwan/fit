@@ -8,7 +8,7 @@ import { chartOf, type ChartData } from "@/lib/chart";
 import type { Units } from "@/lib/figures";
 import { inPeriod, periodInLine, periodLabel, periodOf } from "@/lib/periods";
 import type { ChosenPeriod } from "@/lib/progress";
-import { changeText, comparison, firstStat, notesFor, type Stat } from "@/lib/stats";
+import { changeText, comparison, firstStat, notesFor, pointsOf, trendText, type Stat } from "@/lib/stats";
 import { within, type Session } from "@/lib/totals";
 import { BarChart } from "./BarChart";
 import { Figure } from "./Figure";
@@ -90,6 +90,7 @@ function StatCard({ stat, ever, now, earlier, chosen: { period, before }, units 
   const data = useMemo(() => chartOf(stat, ever, period, units), [stat, ever, period, units]);
   const item = active === null ? undefined : data?.items[active];
   const compared = before && comparison(changeText(stat, now, earlier, units), before.label);
+  const trend = useMemo(() => trendText(pointsOf(now, stat), stat, units), [now, stat, units]);
   const Chart = data?.kind === "line" ? TrendChart : BarChart;
   return (
     <Card sx={{ position: "relative", p: 2 }}>
@@ -101,6 +102,12 @@ function StatCard({ stat, ever, now, earlier, chosen: { period, before }, units 
         {compared && (
           <Typography variant="body2" sx={{ mt: 0.5, color: "text.secondary" }}>
             {item ? BLANK : compared}
+          </Typography>
+        )}
+        {trend && (
+          // Hidden rather than taken out while a point is touched, so that the chart does not move under the finger.
+          <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600, visibility: item ? "hidden" : undefined }}>
+            {trend}
           </Typography>
         )}
       </Box>

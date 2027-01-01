@@ -50,9 +50,10 @@ export function DetailFields({ details, problems, onChange, hasName = true }: Pr
   return (
     <>
       {hasName && <TextField {...field("name", "Name")} slotProps={{ htmlInput: { maxLength: MAX_NAME } }} />}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" }}>
-        <TextField {...field("date", "Date")} type="date" slotProps={{ ...alwaysSmallLabel, htmlInput: { max: today } }} />
-        <TextField {...field("time", "Started at")} type="time" slotProps={alwaysSmallLabel} />
+      {/* A date is longer than a time. Where both do not fit whole, they go below each other. */}
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+        <TextField {...field("date", "Date")} type="date" sx={{ flex: "1.4 1 9rem" }} slotProps={{ ...alwaysSmallLabel, htmlInput: { max: today } }} />
+        <TextField {...field("time", "Started at")} type="time" sx={{ flex: "1 1 6.5rem" }} slotProps={alwaysSmallLabel} />
       </Box>
       <TextField {...field("minutes", "Length in minutes")} slotProps={{ htmlInput: { inputMode: "numeric", maxLength: MAX_MINUTES_DIGITS } }} />
       <TextField {...field("notes", "Notes")} multiline minRows={2} slotProps={{ htmlInput: { maxLength: MAX_NOTES } }} />

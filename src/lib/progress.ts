@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Exercise, Workout } from "@shared/schemas";
 import { useNow } from "./hooks";
-import { hasEarlier, periodOf, rangeBefore, rangeLabel, startOfDay, stepPeriod, type Period, type PeriodChoice, type PeriodKind, type Range } from "./periods";
+import { hasEarlier, isIn, periodOf, rangeBefore, rangeLabel, startOfDay, stepPeriod, type Period, type PeriodChoice, type PeriodKind, type Range } from "./periods";
 import { remembered } from "./remembered";
 import { useStore } from "./store";
 import { byExercise, recordsByWorkout, sessionsFrom, type RecordSet, type Session } from "./totals";
@@ -63,23 +63,38 @@ export interface ChosenPeriod {
 
 const MINUTE_MS = 60_000;
 
-/** `first` is what this screen shows until someone picks a period, here or on another one. */
+/** The choice for the period that holds this moment. Today's own period is kept as such, so that it follows the calendar. */
+const choiceAt = (kind: PeriodKind, at: number, today: number): PeriodChoice => ({ kind, on: periodOf({ kind, on: at }, today, null).isCurrent ? null : at });
+
+/** What to show before anyone picks: the latest period with a workout in it, as the 2nd of a month would else look empty. */
+export const firstChoice = (kind: PeriodKind, latestAt: number | null, today: number): PeriodChoice => (latestAt === null ? { kind, on: null } : choiceAt(kind, latestAt, today));
+
+/**
+ * Going from one kind of period to another: to the part with the latest workout when that is on screen, else to today or
+ * to where the one on screen begins. So from all time it is the last month that was trained, and from June a week of June.
+ */
+export function otherKind(kind: PeriodKind, shown: Period, latestAt: number | null, today: number): PeriodChoice {
+  if (latestAt !== null && isIn(shown, latestAt)) return choiceAt(kind, latestAt, today);
+  return { kind, on: shown.isCurrent ? null : shown.from };
+}
+
+/** `first` is the kind this screen shows until someone picks a period, here or on another one. */
 export function usePeriod(first: PeriodKind): ChosenPeriod {
-  const { firstAt } = useTraining();
+  const { firstAt, sessions } = useTraining();
+  const latestAt = sessions[0]?.at ?? null;
   const picked = chosen.use();
   // Periods are made of whole days, so the answer only changes at midnight.
   const today = startOfDay(useNow(MINUTE_MS));
   return useMemo(() => {
-    const period = periodOf(picked ?? { kind: first, on: null }, today, firstAt);
+    const period = periodOf(picked ?? firstChoice(first, latestAt, today), today, firstAt);
     const range = rangeBefore(period, today);
     return {
       period,
       before: range && { range, label: rangeLabel(range, period) },
       canGoBack: hasEarlier(period, firstAt),
-      // From a month in the past to weeks: one of that month, not this week.
-      choose: (kind) => chosen.set({ kind, on: period.isCurrent ? null : period.from }),
+      choose: (kind) => chosen.set(otherKind(kind, period, latestAt, today)),
       step: (by) => chosen.set(stepPeriod(period, by, today)),
       show: (at) => chosen.set({ kind: period.kind, on: at }),
     };
-  }, [picked, first, today, firstAt]);
+  }, [picked, first, today, firstAt, latestAt]);
 }

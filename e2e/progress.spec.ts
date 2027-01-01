@@ -19,11 +19,12 @@ const inMiles: SyncRecord = { id: "settings", kind: "settings", deleted: false, 
 
 const shown = (locator: Locator) => locator.filter({ visible: true });
 const tile = (page: Page, label: string) => shown(page.getByRole("group", { name: "What the chart shows" })).last().getByRole("button", { name: new RegExp(`^${label}`) });
-/** On a wide screen the list has a period control of its own, and both follow the last choice. */
+/** Months open on the latest one with a workout. On a wide screen the list has a control of its own, and both follow the last choice. */
 async function toLastMonth(page: Page): Promise<void> {
   await shown(page.getByRole("button", { name: "Month", exact: true })).last().click();
-  await shown(page.getByRole("button", { name: "Previous month" })).last().click();
+  await expect(shown(page.getByText(monthName(1), { exact: true })).last()).toBeVisible();
 }
+const monthName = (ago: number) => dayOf(ago, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const dateField = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 test("a month adds up, runs in parts count once, and it is compared with the month before", async ({ page }) => {
@@ -45,7 +46,9 @@ test("the chosen month stays when going from one exercise to another and back", 
   test.skip(!isMobile, "side by side, the newest one is already open, so a step back leaves the page");
   await member(page, TWO_MONTHS);
   await page.goto("/progress");
-  await toLastMonth(page);
+  // It opens on that month by itself. Going there by hand is what makes it a choice for the other screens too.
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await page.getByRole("button", { name: "Next month" }).click();
   await shown(page.getByRole("link", { name: /^Barbell Squat/ })).click();
   await expect(page.getByRole("heading", { level: 1, name: "Barbell Squat" })).toBeVisible();
   await expect(tile(page, "Heaviest weight")).toContainText(/100 kg.*\+20 kg/);
@@ -53,6 +56,18 @@ test("the chosen month stays when going from one exercise to another and back", 
   await page.goBack();
   await shown(page.getByRole("link", { name: /^Running/ })).click();
   await expect(tile(page, "Distance")).toContainText("9 km");
+});
+
+test("progress opens on the latest month with a workout, and the empty one after it can still be seen", async ({ page }) => {
+  await member(page, TWO_MONTHS);
+  await page.goto("/progress");
+  const list = shown(page.getByRole("heading", { name: "Progress" })).locator("../../..");
+  await expect(list.getByRole("status").filter({ hasText: monthName(1) })).toBeVisible();
+  await expect(list.getByText(/^No workouts/)).toHaveCount(0);
+  await list.getByRole("button", { name: "Next month" }).click();
+  await expect(list.getByText("No workouts this month.")).toBeVisible();
+  await page.reload();
+  await expect(list.getByText("No workouts this month.")).toBeVisible();
 });
 
 test("distances and speeds are in miles for someone who chose miles", async ({ page }) => {
@@ -183,6 +198,22 @@ test("the history can be narrowed to one routine", async ({ page }) => {
   await expect(shown(page.getByRole("link", { name: /Legs/ }))).toHaveCount(2);
   await page.getByLabel("Go to a month").selectOption({ index: 1 });
   await expect(shown(page.getByRole("link", { name: /Legs/ }))).toHaveCount(1);
+});
+
+test("the history is searched by exercise, together with the other filters", async ({ page }) => {
+  await member(page, TWO_MONTHS);
+  await page.goto("/history");
+  const search = page.getByRole("searchbox", { name: "Search workouts and exercises" });
+  await search.fill("squat");
+  await expect(page.getByText("2 workouts found")).toBeVisible();
+  await expect(shown(page.getByRole("link", { name: /Legs.*Barbell Squat/ }))).toHaveCount(2);
+  await page.getByLabel("Which workouts to show").selectOption("Morning run");
+  await expect(page.getByText("No Morning run workouts match “squat”.")).toBeVisible();
+  await page.getByRole("button", { name: "Search all workouts" }).click();
+  await expect(page.getByText("2 workouts found")).toBeVisible();
+  await search.fill("zzz");
+  await page.getByRole("button", { name: "Clear search" }).last().click();
+  await expect(shown(page.getByRole("link", { name: /Legs|Morning run|Intervals/ }))).toHaveCount(5);
 });
 
 test("one step back after editing leaves the workout", async ({ page, isMobile }) => {

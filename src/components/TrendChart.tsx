@@ -1,12 +1,11 @@
 import Box from "@mui/material/Box";
 import type { ChartData, ChartItem } from "@/lib/chart";
-import { ChartFrame, ValueLabel } from "./ChartFrame";
+import { ChartFrame } from "./ChartFrame";
 
 const DOT = 10;
 /** A record is larger as well as gold, because gold alone is hard to see on white. */
 const RECORD_DOT = 14;
 const LINE_WIDTH = 3;
-const LABEL_GAP = 10;
 
 interface Props {
   label: string;
@@ -17,12 +16,10 @@ interface Props {
 
 const at = ({ x, y }: Pick<ChartItem, "x" | "y">) => `${x * 100},${(1 - y) * 100}`;
 
-/** One point for each workout. The record is gold and the last value is written beside its point. */
+/** One point for each workout. The record is gold. What the last point stands for is written above the chart, where it covers nothing. */
 export function TrendChart({ label, data, active, onActive }: Props) {
   const { items, record } = data;
   const last = items.at(-1)!;
-  // The label goes to the side of the last point that the line does not come from.
-  const comesFromAbove = (items.at(-2)?.y ?? 0) > last.y;
   const line = items.map(at).join(" ");
   return (
     <ChartFrame label={label} data={data} active={active} onActive={onActive} inset={RECORD_DOT / 2}>
@@ -34,11 +31,6 @@ export function TrendChart({ label, data, active, onActive }: Props) {
       <Dot item={last} />
       {record !== null && <Dot item={items[record]!} isRecord />}
       {active !== null && active !== record && <Dot item={items[active]!} />}
-      {active === null && (
-        <ValueLabel x={last.x} bottom={`calc(${last.y * 100}% ${comesFromAbove ? `- ${LABEL_GAP}px - 1.3em` : `+ ${LABEL_GAP}px`})`}>
-          {last.text}
-        </ValueLabel>
-      )}
     </ChartFrame>
   );
 }

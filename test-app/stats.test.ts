@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countOf, formatChange, formatEfforts, formatPaceChange, realBest, SUMS } from "@/lib/figures";
-import { bestPoint, changeText, comparison, firstStat, notesFor, overallStats, pointsOf, recordPoint, statsFor } from "@/lib/stats";
+import { bestPoint, changeText, comparison, firstStat, notesFor, overallStats, pointsOf, recordPoint, statsFor, trendText } from "@/lib/stats";
 import { bestsOf, sessionsFrom, totalsOf } from "@/lib/totals";
 import { EMPTY_SET, newestFirst, type Saved } from "@/lib/training";
 import type { Exercise, Metric, Workout, WorkoutSet } from "@shared/schemas";
@@ -175,5 +175,29 @@ describe("the best shown in a list", () => {
     expect(realBest(bestsOf(sessionsOf(workout(1, SQUAT, lift(90, 5)))), "weight_reps", METRIC)).toEqual({ measure: "weight", label: "Heaviest", text: "90 kg" });
     expect(realBest(bestsOf(sessionsOf(workout(1, SQUAT, { plates: 7, reps: 10 }))), "weight_reps", METRIC)?.text).toBe("7 plates");
     expect(realBest({}, "weight_reps", METRIC)).toBeNull();
+  });
+});
+
+describe("the sentence about a line", () => {
+  const trend = (label: string, metric: Metric, exerciseId: string, ...workouts: Saved<Workout>[]) => {
+    const ever = sessionsOf(...workouts);
+    const stat = labelled(label, metric, exerciseId, ever);
+    return trendText(pointsOf(ever, stat), stat, METRIC)?.replaceAll("\u00a0", " ") ?? null;
+  };
+
+  it("says where it ends and how far that is from the start", () => {
+    const text = trend("Heaviest weight", "weight_reps", SQUAT, workout(1, SQUAT, lift(60, 5)), workout(8, SQUAT, lift(90, 5)), workout(15, SQUAT, lift(80, 5)));
+    expect(text).toMatch(/^Last time 80 kg, \+20 kg since .*\b1\b/);
+  });
+
+  it("calls a lower weight lower, and a lower pace faster", () => {
+    expect(trend("Heaviest weight", "weight_reps", SQUAT, workout(1, SQUAT, lift(60, 5)), workout(8, SQUAT, lift(55, 5)))).toMatch(/, −5 kg since /);
+    expect(trend("Average pace", "distance_duration", RUN, workout(1, RUN, run(5, 30)), workout(8, RUN, run(5, 25)))).toMatch(/1:00 .*faster since /);
+  });
+
+  it("says so when nothing changed, and nothing at all after one workout or about amounts", () => {
+    expect(trend("Heaviest weight", "weight_reps", SQUAT, workout(1, SQUAT, lift(60, 5)), workout(8, SQUAT, lift(60, 5)))).toMatch(/^Last time 60 kg, the same as on /);
+    expect(trend("Heaviest weight", "weight_reps", SQUAT, workout(1, SQUAT, lift(60, 5)))).toBeNull();
+    expect(trend("Sets", "weight_reps", SQUAT, workout(1, SQUAT, lift(60, 5)), workout(8, SQUAT, lift(60, 5)))).toBeNull();
   });
 });

@@ -42,6 +42,12 @@ function Detail({ workout }: { workout: Saved<Workout> }) {
       title={workout.name}
       subtitle={`${formatDay(workout.startedAt)}, ${formatTime(workout.startedAt)} · ${formatMinutes(workout.finishedAt! - workout.startedAt)}`}
       back={isJustFinished ? "/" : "/history"}
+      // At the top, so that correcting a mistake does not start with scrolling past every exercise.
+      action={
+        <Button component={Link} to={`/history/${workout.id}/edit`}>
+          Edit
+        </Button>
+      }
     >
       {isJustFinished && <SavedCards workout={workout} records={broken} />}
       {workout.notes && <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{workout.notes}</Typography>}
@@ -128,9 +134,6 @@ function Actions({ workout }: { workout: Saved<Workout> }) {
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="contained" color="tonal" disabled={!!active} aria-describedby={active ? reason : undefined} onClick={() => void start(workout.name, plan, workout.routineId)}>
           Do it again
-        </Button>
-        <Button component={Link} to={`/history/${workout.id}/edit`}>
-          Edit
         </Button>
         <Button color="error" onClick={() => void remove()}>
           Delete

@@ -1,5 +1,6 @@
-import type { Routine, Workout } from "@shared/schemas";
+import type { Exercise, Routine, Workout } from "@shared/schemas";
 import { formatMonth } from "./dates";
+import { searchExercises } from "./search";
 import type { Saved } from "./training";
 
 /** The name a workout is found by: that of its routine today, so a renamed routine stays one group. */
@@ -25,6 +26,31 @@ export function repeatedNames(finished: Saved<Workout>[], routines: Saved<Routin
 /** Null shows everything. */
 export const withName = (finished: Saved<Workout>[], routines: Saved<Routine>[], name: string | null) =>
   name === null ? finished : finished.filter((workout) => nameOf(workout, routines) === name);
+
+export interface FoundWorkouts {
+  workouts: Saved<Workout>[];
+  /** By workout id, the exercises it was found by. Only for those whose own name or month does not match. */
+  through: Map<string, string[]>;
+}
+
+/** Finds workouts by name, by month or by what was done in them, with the same rules as the search for an exercise. */
+export function searchWorkouts(finished: Saved<Workout>[], routines: Saved<Routine>[], exerciseOf: (id: string) => Exercise, query: string): FoundWorkouts {
+  const through = new Map<string, string[]>();
+  if (!query.trim()) return { workouts: finished, through };
+  // Two years of workouts hold a few dozen different exercises and names, so each of those is looked at once.
+  const exerciseIds = new Set(finished.flatMap(({ entries }) => entries.map(({ exerciseId }) => exerciseId)));
+  const exercises = new Map(searchExercises([...exerciseIds].map((id) => ({ id, ...exerciseOf(id) })), query).map(({ id, name }) => [id, name]));
+  const wordsOf = (workout: Saved<Workout>) => [nameOf(workout, routines), workout.name, formatMonth(workout.startedAt)];
+  const texts = [...new Set(finished.flatMap(wordsOf))];
+  const matching = new Set(searchExercises(texts.map((name) => ({ id: name, name, metric: "reps" as const, muscle: "", equipment: "" })), query).map(({ id }) => id));
+  const workouts = finished.filter((workout) => {
+    if (wordsOf(workout).some((text) => matching.has(text))) return true;
+    const names = [...new Set(workout.entries.flatMap(({ exerciseId }) => exercises.get(exerciseId) ?? []))];
+    if (names.length) through.set(workout.id, names);
+    return names.length > 0;
+  });
+  return { workouts, through };
+}
 
 export interface MonthOfWorkouts {
   name: string;
