@@ -68,7 +68,7 @@ function toHtml(email: Email): string {
 <p class="soft" style="margin:16px 0 0;${small}"><strong class="strong" style="color:#122622">Didn't ask for this?</strong> ${escape(email.notYou)}</p>
 </td></tr>
 <tr><td align="center" style="padding:20px 24px 0">
-<p class="soft" style="margin:0;${FONT};font-size:13px;line-height:20px;color:#536661">${escape(email.reason)}<br><a class="link" href="${escape(site.origin)}" style="color:#007a55">${escape(site.host)}</a></p>
+<p class="soft" style="margin:0;${FONT};font-size:13px;line-height:20px;color:#536661">${escape(email.reason)}<br><a class="link" href="${escape(site.origin)}/" style="color:#007a55">${escape(site.host)}</a></p>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -79,7 +79,7 @@ function toHtml(email: Email): string {
 }
 
 function toText(email: Email): string {
-  return [email.title, email.intro, `${email.action.label}:\n${email.action.url}`, email.expiry, `Didn't ask for this? ${email.notYou}`, `${email.reason}\n${new URL(email.action.url).origin}`].join("\n\n") + "\n";
+  return [email.title, email.intro, `${email.action.label}:\n${email.action.url}`, email.expiry, `Didn't ask for this? ${email.notYou}`, `${email.reason}\n${new URL(email.action.url).origin}/`].join("\n\n") + "\n";
 }
 
 export const renderEmail = (email: Email) => ({ text: toText(email), html: toHtml(email) });
