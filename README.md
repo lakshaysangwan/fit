@@ -1,9 +1,11 @@
 # Fit
 
-A workout log for weights and cardio. It installs on Android and iPhone from the browser and works without a connection.
+A workout log for weights and cardio. Use [Fit on the web](https://fit.lakshaysangwan.dev) or download the [Android APK](https://github.com/lakshaysangwan/fit/releases/latest). On iPhone, add the site to your home screen from Safari.
+
+Sign in online the first time. After that, log workouts offline and sync when you reconnect. Android and the website use the same account. See [Android installation and builds](android/README.md).
 
 <p>
-  <img src="docs/images/today.png" width="24%" alt="Today: the week at the top and the planned workout with last time's weights" />
+  <img src="docs/images/today.png" width="24%" alt="Today shows exercises, sets and last time's weights" />
   <img src="docs/images/workout.png" width="24%" alt="Logging sets, with a new record shown in gold" />
   <img src="docs/images/week.png" width="24%" alt="Scheduling workouts across the week and reviewing missed sessions" />
   <img src="docs/images/running.png" width="24%" alt="Running totals with a chart of distance" />

@@ -1,6 +1,6 @@
 # Training photograph
 
-The sign-in screen and first workout use [training.webp](../../public/training.webp). Generated with the built-in image tool and encoded as WebP for offline use.
+The sign-in screen and first workout use [training.webp](../../public/training.webp). The web app caches the image for offline use.
 
 ## Prompt
 

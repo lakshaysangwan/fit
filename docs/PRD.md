@@ -34,7 +34,7 @@ Made for phones, tablets and computers, in light and dark mode. Navigation uses 
 
 ## Not in version 1
 
-**Next:** an Android app that wraps the website.
+**Next** — Allow a guest to log workouts on this device before signing in. Make the risk of clearing local storage clear and offer export and a choice to transfer workouts into an account.
 
 **Left out on purpose:** warm-up sets and effort ratings, because they add taps to every set. Nutrition, AI coaching, watches and heart rate, GPS tracking, social features, photos and video, supersets, and reminders. Each is a separate decision after the check below.
 
@@ -48,7 +48,7 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 
 | Decision | Why |
 |---|---|
-| Installable web app, not a native app | One codebase covers Android, iPhone and desktop. An Android APK can wrap the same app later. |
+| Installable web app and Android launcher | One codebase covers Android, iPhone and desktop. The Android APK opens the same app and uses the same backend. |
 | React, Hono, Drizzle and D1 on Cloudflare | One small stack for the whole app, and it fits the free plan. |
 | The device holds a full copy and the server syncs it | Screens are instant and work offline. |
 | Anyone can sign up, with an emailed link to confirm the address | Friends can join without asking. An invite code can be switched on later without new code. |

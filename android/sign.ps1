@@ -1,0 +1,61 @@
+# Run after assembleRelease. Key material stays in this Windows user's profile.
+param([switch]$CreateKey)
+
+$ErrorActionPreference = "Stop"
+if (!$env:JAVA_HOME) { $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr" }
+if (!$env:ANDROID_HOME) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" }
+$keytool = "$env:JAVA_HOME\bin\keytool.exe"
+$signer = "$env:ANDROID_HOME\build-tools\36.1.0\lib\apksigner.jar"
+$store = "$env:LOCALAPPDATA\Fit\secrets.local"
+$key = Join-Path $store "fit-release.p12"
+$protected = Join-Path $store "password.dpapi"
+$dir = Join-Path $PSScriptRoot "build\outputs\apk\release"
+$apk = Join-Path $dir "Fit-release-unsigned.apk"
+$metadata = Get-Content -Raw -LiteralPath "$dir\output-metadata.json" | ConvertFrom-Json
+$out = Join-Path $dir "Fit-$($metadata.elements[0].versionName).apk"
+$links = Join-Path $PSScriptRoot "..\public\.well-known\assetlinks.json"
+
+foreach ($file in @($keytool, $signer, $apk)) {
+    if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
+}
+try {
+    if ($CreateKey) {
+        if ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath $protected) -or (Test-Path -LiteralPath $links)) {
+            throw "A signing identity already exists. Restore the original files or omit -CreateKey."
+        }
+        New-Item -ItemType Directory -Force -Path $store | Out-Null
+        $bytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($bytes)
+        $rng.Dispose()
+        $env:FIT_SIGN_PASSWORD = [Convert]::ToBase64String($bytes)
+        ConvertTo-SecureString -String $env:FIT_SIGN_PASSWORD -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $protected -Encoding ASCII
+        & $keytool -genkeypair -keystore $key -storetype PKCS12 -alias fit -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Fit, O=Lakshay Sangwan" -storepass:env FIT_SIGN_PASSWORD -keypass:env FIT_SIGN_PASSWORD
+        if ($LASTEXITCODE) { throw "Key generation failed" }
+    } else {
+        $secret = Get-Content -Raw -LiteralPath $protected
+        $password = ConvertTo-SecureString -String $secret.Trim()
+        $env:FIT_SIGN_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+    }
+
+    & "$env:JAVA_HOME\bin\java.exe" -jar $signer sign --ks $key --ks-key-alias fit --ks-pass env:FIT_SIGN_PASSWORD --out $out $apk
+    if ($LASTEXITCODE) { throw "Signing failed" }
+} finally {
+    Remove-Item Env:\FIT_SIGN_PASSWORD -ErrorAction SilentlyContinue
+}
+
+$report = & "$env:JAVA_HOME\bin\java.exe" -jar $signer verify --verbose --print-certs $out
+if ($LASTEXITCODE) { throw "Signature verification failed" }
+$line = $report | Select-String '^Signer #1 certificate SHA-256 digest: ([a-f0-9]{64})$'
+if (!$line) { throw "Could not read signing certificate" }
+$fingerprint = $line.Matches[0].Groups[1].Value.ToUpperInvariant() -replace '(..)(?=.)', '$1:'
+if (Test-Path -LiteralPath $links) {
+    $association = Get-Content -Raw -LiteralPath $links | ConvertFrom-Json
+    if ($association.target.package_name -ne $metadata.applicationId -or $association.target.sha256_cert_fingerprints -notcontains $fingerprint) {
+        throw "The APK does not match the website's signing identity."
+    }
+}
+$hash = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  $(Split-Path $out -Leaf)" | Set-Content -LiteralPath "$out.sha256" -Encoding ASCII
+Write-Output "Verified $out"
+Write-Output "Public signing fingerprint $fingerprint"

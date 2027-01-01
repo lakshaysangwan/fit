@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.lakshaysangwan.fit",
+      "sha256_cert_fingerprints": [
+        "78:98:4E:C2:F2:D8:B9:06:9A:1E:76:A7:F0:D0:3B:25:9F:89:64:DD:75:61:97:BC:8B:45:21:B1:FE:D6:EA:A2"
+      ]
+    }
+  }
+]
