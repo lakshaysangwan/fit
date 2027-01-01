@@ -6,9 +6,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { guestSummary, keepGuest, moveGuestData, readGuest, type GuestSummary } from "@/lib/guest";
 import { useStore } from "@/lib/store";
 
-const count = (n: number, one: string) => (n === 0 ? [] : [`${n} ${n === 1 ? one : `${one}s`}`]);
-const contents = ({ workouts, routines }: GuestSummary) => [...count(workouts, "workout"), ...count(routines, "routine")].join(" and ") || "data";
-
 /**
  * Comes before the app when someone signs in after using it as a guest. An empty account simply takes the data over. One
  * that already holds something is asked about first.
@@ -62,7 +59,7 @@ export function GuestTransfer({ fallback, children }: { fallback: ReactNode; chi
       {question ? (
         <>
           <Typography>
-            This phone has {contents(question)} from before you signed in. <strong>{user.email}</strong> already has data of its own.
+            This phone has {question.contents} from before you signed in. <strong>{user.email}</strong> already has data of its own.
           </Typography>
           <Typography sx={{ color: "text.secondary" }}>Nothing in your account is replaced. It keeps its own settings, and its own weekly plan if it has one.</Typography>
         </>
@@ -74,7 +71,7 @@ export function GuestTransfer({ fallback, children }: { fallback: ReactNode; chi
       </Button>
       <Button onClick={leaveOut}>Leave them out</Button>
       <Typography variant="body2" sx={{ color: "text.secondary" }}>
-        If you leave them out, they stay on this phone. To see them again, sign out and open the guest workouts.
+        If you leave them out, they stay on this phone. You can add or delete them later in Settings.
       </Typography>
     </Box>
   );

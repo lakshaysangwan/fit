@@ -9,8 +9,10 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SETTINGS_ID, type Settings as SettingsData } from "@shared/schemas";
+import { BackupRows } from "@/components/Backup";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GuestAccount } from "@/components/GuestAccount";
+import { GuestLeftOut } from "@/components/GuestLeftOut";
 import { canGetApp, GetAppRow, NEWEST_APK } from "@/components/GetApp";
 import { Group } from "@/components/Group";
 import { useInstallHelp } from "@/lib/install";
@@ -25,6 +27,7 @@ import { isGuest } from "@/lib/guest";
 import { useSheet } from "@/lib/hooks";
 import { native } from "@/lib/native";
 import { useNotify } from "@/lib/notify";
+import { saveFile } from "@/lib/saveFile";
 import { useSession } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { checkForUpdate, type CheckResult } from "@/lib/update";
@@ -109,19 +112,13 @@ function Choice<T extends string | number>({ label, hint, value, options, onChan
 const workouts = (n: number) => `${n} ${n === 1 ? "workout" : "workouts"}`;
 
 function DataSection() {
-  const { finished, exerciseOf, settings, sync } = useStore();
+  const { user, finished, exerciseOf, settings, sync } = useStore();
   const notify = useNotify();
   const download = () => {
     // The BOM tells Excel the file is UTF-8, so names with accents or emoji survive.
     const text = `\uFEFF${toCsv(finished, exerciseOf, settings)}`;
     const name = `fit-workouts-${new Date().toLocaleDateString("sv")}.csv`;
-    if (native) return void native.shareFile(name, text).catch(() => notify("Could not share the file. Try again."));
-    const file = new Blob([text], { type: "text/csv;charset=utf-8" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file);
-    link.download = name;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    void saveFile(name, text, "text/csv").catch(() => notify("Could not share the file. Try again."));
   };
   return (
     <Section title="Your data">
@@ -138,6 +135,8 @@ function DataSection() {
             Download
           </Button>
         </Row>
+        <BackupRows />
+        {!isGuest(user) && <GuestLeftOut />}
       </Group>
     </Section>
   );

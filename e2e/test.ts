@@ -16,11 +16,10 @@ export const test = base.extend({
   extraHTTPHeaders: async ({}, use) => use({ "cf-connecting-ip": randomIp() }),
   page: async ({ page }, use) => {
     const problems: string[] = [];
-    const note = (text: string) => void (HARMLESS.some((harmless) => harmless.test(text)) || problems.push(text));
-    page.on("pageerror", (error) => note(error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error") note(message.text());
-    });
+    const report = (problem: string) => void (HARMLESS.some((text) => text.test(problem)) || problems.push(problem));
+    // Safari says some of the same things in the one way and some in the other.
+    page.on("pageerror", (error) => report(error.message));
+    page.on("console", (message) => void (message.type() === "error" && report(message.text())));
     await use(page);
     base.expect(problems).toEqual([]);
   },
