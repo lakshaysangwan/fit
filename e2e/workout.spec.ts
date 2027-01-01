@@ -88,6 +88,8 @@ test.describe("numbers that are right", () => {
   test("correcting an earlier set goes back to where it was left, and a set can be marked as not done", async ({ page }) => {
     await again(page, pastWorkout("old", 3, "Two", [[SQUAT, [lift(80, 5), lift(80, 5)]], [LATERAL_RAISE, [lift(10, 12)]]]));
     await log(page, "set 1");
+    // The list moves to the next set first, and a tap in the middle of that would land beside the exercise.
+    await expect(button(page, "Log set 2")).toBeVisible();
     await button(page, /^Lateral Raise/).click();
     await expect(weight(page)).toHaveValue("10");
     await button(page, /^Barbell Squat/).click();
