@@ -23,11 +23,11 @@ import type { ReactNode } from "react";
 import { canGoTo, type Days, type Place } from "@/lib/week";
 import { dayName, dayText } from "@/lib/weekText";
 
-/** What is being dragged: a session, or a routine that is not in the week yet (`from` is null). */
+/** The session that is being dragged. */
 export interface Dragged {
   name: string;
   routineId: string;
-  from: Place | null;
+  from: Place;
 }
 
 /** A short hold, so that a swipe that starts on a session still scrolls the page. */
@@ -57,7 +57,7 @@ const stepToDay: KeyboardCoordinateGetter = (event, { context: { active, over, c
   const step = STEPS[event.code];
   if (!step || !active || !collisionRect) return;
   event.preventDefault();
-  const current = placeOf(over)?.day ?? draggedOf(active).from?.day ?? -1;
+  const current = placeOf(over)?.day ?? draggedOf(active).from.day;
   const days = droppableContainers.getEnabled().filter(isDay).map((c) => Number(String(c.id).slice(DAY.length)));
   const next = days.filter((day) => (day - current) * step > 0).sort((a, b) => (a - b) * step)[0];
   const rect = next === undefined ? undefined : droppableRects.get(dayId(next));
@@ -89,11 +89,11 @@ export function WeekDnd({ days, nameOf, onDrop, children }: Props) {
   );
   const lifted = (active: Active) => {
     const { name, from } = draggedOf(active);
-    return from ? `${name} is picked up, on ${dayName(from.day)}.` : `${name} is picked up.`;
+    return `${name} is picked up, on ${dayName(from.day)}.`;
   };
   const stays = (active: Active) => {
     const { name, from } = draggedOf(active);
-    return from ? `${name} stays on ${dayName(from.day)}.` : `${name} was not added.`;
+    return `${name} stays on ${dayName(from.day)}.`;
   };
   const end = ({ active, over }: DragEndEvent) => {
     const to = placeOf(over);
@@ -111,7 +111,7 @@ export function WeekDnd({ days, nameOf, onDrop, children }: Props) {
           onDragOver: ({ active, over }) => {
             const to = placeOf(over);
             // Follows right after the start, over the day it is on, and would take the place of that message.
-            if (to && to.day === draggedOf(active).from?.day) return lifted(active);
+            if (to && to.day === draggedOf(active).from.day) return lifted(active);
             return to && `${dayName(to.day)}, ${dayText(days, to.day, nameOf)}.`;
           },
           // A change is announced by the message that also offers Undo.

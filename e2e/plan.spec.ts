@@ -80,7 +80,9 @@ test("undoing a new week brings the setup back", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
   await page.getByRole("link", { name: "Build my own week" }).click();
-  await expect(page.getByRole("button", { name: /^Add Push/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add to Monday" }).click();
+  await expect(page.getByRole("region", { name: "Ready-made routines" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your routines" })).toHaveCount(0);
 });
 
 test("building a week by hand can be left for the setup, and old links still work", async ({ page }) => {
@@ -125,7 +127,10 @@ test("someone who clears their week gets the setup again and keeps their routine
   await page.getByRole("dialog").getByRole("button", { name: "Clear my week" }).click();
   await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
   await page.getByRole("link", { name: "Build my own week" }).click();
-  await expect(page.getByRole("button", { name: /^Add Push/ })).toBeVisible();
+  await page.getByRole("button", { name: "Add to Monday" }).click();
+  await expect(page.getByRole("region", { name: "Your routines" }).getByRole("button", { name: /^Push/ })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await tab(page, "Today").click();
   await expect(page.getByRole("link", { name: /^Plan your week/ })).toBeVisible();
 });

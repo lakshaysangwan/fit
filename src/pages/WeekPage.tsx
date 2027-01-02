@@ -10,13 +10,11 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { Routine } from "@shared/schemas";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Page } from "@/components/Page";
-import { RoutinePicker, RoutineTray } from "@/components/week/AddRoutine";
+import { RoutinePicker } from "@/components/week/AddRoutine";
 import { GoalQuestion } from "@/components/week/Goals";
 import { OpenSessions } from "@/components/week/CatchUp";
-import { DayDialog } from "@/components/week/DayDialog";
 import { BUILD_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
 import { exerciseCount } from "@/components/week/TodayCards";
 import { menuButtonId } from "@/components/week/SessionBlock";
@@ -26,7 +24,6 @@ import { backToPlan, followsPlan, stopPlan } from "@/lib/planning";
 import { remembered } from "@/lib/remembered";
 import { useStore } from "@/lib/store";
 import { routineFrom, trainingDays } from "@/lib/templates";
-import type { Saved } from "@/lib/training";
 import { useWeekEditor, type Scope, type WeekEditor } from "@/lib/useWeekEditor";
 import { endOf, hasRoomFor, isDayFull, type AgendaItem } from "@/lib/week";
 import { dateOfDay, dayName, weekRange } from "@/lib/weekText";
@@ -154,20 +151,13 @@ function useReturningRoutine({ scope, add }: WeekEditor): void {
 function EditableWeek({ editor }: { editor: WeekEditor }) {
   const { scope, days, week, now, agenda, nameOf, titleOf, move, canRepeat, add } = editor;
   const { routines } = useStore();
-  const [adding, setAdding] = useState<{ day: number } | { routine: Saved<Routine> } | null>(null);
+  const [day, setDay] = useState<number | null>(null);
   const picker = useSheet("add");
-  const dayPicker = useSheet("add-on");
   useReturningRoutine(editor);
   const today = scope === "this" ? week.today : null;
-  const day = adding && "day" in adding ? adding.day : null;
-  const routine = adding && "routine" in adding ? adding.routine : null;
   const askRoutine = (nextDay: number) => {
-    setAdding({ day: nextDay });
+    setDay(nextDay);
     picker.show();
-  };
-  const askDay = (chosen: Saved<Routine>) => {
-    setAdding({ routine: chosen });
-    dayPicker.show();
   };
   const detailOf = ({ routineId }: AgendaItem) => exerciseCount(routines.find((r) => r.id === routineId)?.items.length ?? 0);
   return (
@@ -185,10 +175,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         canRepeat={canRepeat}
         onMove={move}
         onAdd={askRoutine}
-        onAddRoutine={add}
-      >
-        <RoutineTray onChoose={askDay} />
-      </WeekBoard>
+      />
       <RoutinePicker
         open={picker.open && day !== null}
         day={day ?? 0}
@@ -205,21 +192,6 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         }}
         onNew={() => waitingFor.set({ day: day!, scope, known: routines.map((r) => r.id) })}
         onClose={picker.hide}
-      />
-      <DayDialog
-        open={dayPicker.open && routine !== null}
-        title={`Add ${routine?.name} to`}
-        days={days}
-        routineId={routine?.id ?? ""}
-        from={null}
-        firstDay={today ?? 0}
-        today={today}
-        nameOf={nameOf}
-        onChoose={(chosen) => {
-          dayPicker.hide();
-          add(routine!.id, endOf(chosen));
-        }}
-        onClose={dayPicker.hide}
       />
     </>
   );

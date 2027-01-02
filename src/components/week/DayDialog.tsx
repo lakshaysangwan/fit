@@ -17,7 +17,7 @@ interface Props {
   title: string;
   days: Days;
   routineId: string;
-  /** Where the session is now. Null for one that is not in the week yet. */
+  /** Where the session is now. Null while the dialog closes. */
   from: Place | null;
   /** Days before this one are over. */
   firstDay: number;
@@ -51,7 +51,7 @@ export function DayDialog({ open, title, days, routineId, from, firstDay, today,
                 disabled={day < firstDay || from?.day === day || (!hasRoomFor(days, from, day) && !isTaken(day))}
                 // Looks disabled, but a tap says why.
                 aria-disabled={isTaken(day) || undefined}
-                onClick={() => (isTaken(day) ? tell(alreadyOnText(nameOf(routineId), day, from ? "move" : "add")) : onChoose(day))}
+                onClick={() => (isTaken(day) ? tell(alreadyOnText(nameOf(routineId), day, "move")) : onChoose(day))}
                 aria-current={day === today ? "date" : undefined}
                 sx={{
                   display: "flex",

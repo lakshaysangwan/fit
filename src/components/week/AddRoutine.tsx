@@ -1,4 +1,3 @@
-import { useDraggable } from "@dnd-kit/core";
 import AddIcon from "@mui/icons-material/AddRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -12,14 +11,12 @@ import Typography from "@mui/material/Typography";
 import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
-import { Section } from "@/components/Page";
 import { useStore } from "@/lib/store";
 import { isAlreadyOn, type Days } from "@/lib/week";
 import { alreadyOnText, dayName } from "@/lib/weekText";
 import { ownVersion, READY_ROUTINES, type RoutineTemplate } from "@/lib/templates";
 import type { Saved } from "@/lib/training";
 import { useReason } from "./Reason";
-import type { Dragged } from "./WeekDnd";
 
 interface PickerProps {
   open: boolean;
@@ -111,55 +108,5 @@ function PickRow({ name, detail, taken, onPick }: RowProps) {
         <ListItemText primary={name} secondary={taken?.note ?? detail} slotProps={{ primary: { sx: { fontWeight: taken ? 400 : 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
       </ListItemButton>
     </li>
-  );
-}
-
-/** The person's routines, to drag onto a day, or to tap and then choose the day. */
-export function RoutineTray({ onChoose }: { onChoose(routine: Saved<Routine>): void }) {
-  const { routines } = useStore();
-  if (!routines.length) return null;
-  return (
-    <Section title="Add one of your routines">
-      <Box component="ul" sx={{ display: "flex", flexWrap: "wrap", gap: 1, listStyle: "none", m: 0, p: 0 }}>
-        {routines.map((routine) => (
-          <Box component="li" key={routine.id} sx={{ minWidth: 0 }}>
-            <TrayItem routine={routine} onChoose={() => onChoose(routine)} />
-          </Box>
-        ))}
-      </Box>
-    </Section>
-  );
-}
-
-function TrayItem({ routine, onChoose }: { routine: Saved<Routine>; onChoose(): void }) {
-  const data: Dragged = { from: null, routineId: routine.id, name: routine.name };
-  const { listeners, isDragging, setNodeRef } = useDraggable({ id: `routine:${routine.id}`, data });
-  // The keyboard opens the list of days, which is quicker than dragging from so far away.
-  const { onKeyDown: _onKeyDown, ...pointerListeners } = listeners ?? {};
-  return (
-    <Button
-      ref={setNodeRef}
-      {...pointerListeners}
-      startIcon={<AddIcon />}
-      onClick={onChoose}
-      aria-label={`Add ${routine.name}`}
-      variant="outlined"
-      sx={{
-        bgcolor: "background.paper",
-        borderColor: "divider",
-        color: "text.primary",
-        px: 2,
-        textAlign: "left",
-        overflowWrap: "anywhere",
-        "& .MuiButton-startIcon": { color: "primary.main" },
-        "@media (hover: hover)": { "&:hover": { bgcolor: "tonal.light", borderColor: "primary.main" } },
-        opacity: isDragging ? 0.4 : 1,
-        touchAction: "manipulation",
-        WebkitTouchCallout: "none",
-        userSelect: "none",
-      }}
-    >
-      {routine.name}
-    </Button>
   );
 }

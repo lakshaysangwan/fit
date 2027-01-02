@@ -36,18 +36,14 @@ interface BoardProps {
   onMove(from: Place, to: Place, everyWeek: boolean): void;
   /** Opens the list of routines for a day. */
   onAdd?(day: number): void;
-  /** A routine from outside the week was dropped on a day. */
-  onAddRoutine?(routineId: string, to: Place): void;
-  /** Shown under the week. Routines in it can be dragged into the week. */
-  children?: ReactNode;
 }
 
 /** A week that can be changed: seven rows on a phone, seven columns on a wide screen. */
-export function WeekBoard({ children, onMove, onAddRoutine, canRepeat, ...board }: BoardProps) {
+export function WeekBoard({ onMove, canRepeat, ...board }: BoardProps) {
   const { days, nameOf } = board;
   const mover = useMover(days, onMove);
   return (
-    <WeekDnd days={days} nameOf={nameOf} onDrop={({ from, routineId }, to) => (from ? mover.move(from, to) : onAddRoutine?.(routineId, to))}>
+    <WeekDnd days={days} nameOf={nameOf} onDrop={({ from }, to) => mover.move(from, to)}>
       <Box sx={{ containerType: "inline-size", containerName: "week" }}>
         <Box
           component="ol"
@@ -59,7 +55,6 @@ export function WeekBoard({ children, onMove, onAddRoutine, canRepeat, ...board 
           ))}
         </Box>
       </Box>
-      {children}
       <MoveDialog mover={mover} {...board} canRepeat={canRepeat} />
     </WeekDnd>
   );
@@ -127,7 +122,7 @@ function MoveDialog({ mover, days, today, nameOf, canRepeat }: Pick<BoardProps, 
   );
 }
 
-interface DayProps extends Omit<BoardProps, "agenda" | "onMove" | "canRepeat" | "onAddRoutine" | "children"> {
+interface DayProps extends Omit<BoardProps, "agenda" | "onMove" | "canRepeat"> {
   day: number;
   items: AgendaItem[];
   onChooseDay(place: Place): void;
