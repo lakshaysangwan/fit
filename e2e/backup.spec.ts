@@ -37,7 +37,8 @@ test("a backup brings back a deleted workout, and nothing else", async ({ page }
   await settled(page);
   await page.goto("/history/one");
   await page.getByRole("button", { name: /Delete/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
+  await expect(page.getByText("Workout deleted", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "History", exact: true })).toBeVisible();
   await settings(page);
   await choose(page, text);
   await expect(dialog(page)).toContainText("Will be added: 1 workout.");

@@ -229,7 +229,7 @@ function AccountSection() {
             Sign out
           </Button>
         </Row>
-        <Row label="Delete account" hint="Deletes all your data, on every device.">
+        <Row label="Delete account" hint="Deletes your account and the data on this device. Offline copies may remain on other devices.">
           <Button color="error" variant="outlined" aria-label="Delete account" onClick={remove.show}>
             Delete
           </Button>
