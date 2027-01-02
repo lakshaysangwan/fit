@@ -131,8 +131,8 @@ interface DayProps extends Omit<BoardProps, "agenda" | "onMove" | "canRepeat"> {
 function Day({ day, items, days, today, dateOf, titleOf, detailOf, menuFor, editFrom, onChooseDay, onAdd }: DayProps) {
   const isToday = day === today;
   const isOver = today !== null && day < today;
-  const { canDrop, isOver: isTarget } = useDropState(days, day, today ?? 0);
-  const { setNodeRef } = useDroppable({ id: dayId(day), data: { to: endOf(day) }, disabled: !canDrop });
+  const { canDrop, isOver: isTarget, duplicate } = useDropState(days, day, today ?? 0);
+  const { setNodeRef } = useDroppable({ id: dayId(day), data: { to: endOf(day), duplicate }, disabled: !canDrop && !duplicate });
   const date = dateOf?.(day);
   return (
     <Box

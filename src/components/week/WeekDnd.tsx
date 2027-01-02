@@ -20,8 +20,9 @@ import {
 import DragIcon from "@mui/icons-material/DragIndicatorRounded";
 import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
-import { canGoTo, type Days, type Place } from "@/lib/week";
-import { dayName, dayText } from "@/lib/weekText";
+import { canGoTo, isAlreadyOn, type Days, type Place } from "@/lib/week";
+import { alreadyOnText, dayName, dayText } from "@/lib/weekText";
+import { useReason } from "./Reason";
 
 /** The session that is being dragged. */
 export interface Dragged {
@@ -41,12 +42,15 @@ const DAY = "day:";
 export const dayId = (day: number) => `${DAY}${day}`;
 const isDay = ({ id }: { id: UniqueIdentifier }) => String(id).startsWith(DAY);
 
+const acceptsKeyboard = (target: { id: UniqueIdentifier; data: { current?: { duplicate?: boolean } } }) =>
+  isDay(target) && !target.data.current?.duplicate;
+
 const draggedOf = (active: Active) => active.data.current as Dragged;
 const placeOf = (over: Over | null) => (over?.data.current as { to: Place } | undefined)?.to;
 
 /** With a pointer, the session under it or else its day. With the keyboard, always a day. */
 const findPlace: CollisionDetection = (args) => {
-  if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter(isDay) });
+  if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter(acceptsKeyboard) });
   const under = pointerWithin(args);
   const session = under.find((hit) => !isDay(hit));
   return session ? [session] : under;
@@ -58,7 +62,7 @@ const stepToDay: KeyboardCoordinateGetter = (event, { context: { active, over, c
   if (!step || !active || !collisionRect) return;
   event.preventDefault();
   const current = placeOf(over)?.day ?? draggedOf(active).from.day;
-  const days = droppableContainers.getEnabled().filter(isDay).map((c) => Number(String(c.id).slice(DAY.length)));
+  const days = droppableContainers.getEnabled().filter(acceptsKeyboard).map((c) => Number(String(c.id).slice(DAY.length)));
   const next = days.filter((day) => (day - current) * step > 0).sort((a, b) => (a - b) * step)[0];
   const rect = next === undefined ? undefined : droppableRects.get(dayId(next));
   if (!rect) return;
@@ -66,11 +70,12 @@ const stepToDay: KeyboardCoordinateGetter = (event, { context: { active, over, c
 };
 
 /** Whether something is being dragged that this day could take, and whether it is over this day now. */
-export function useDropState(days: Days, day: number, firstDay: number): { canDrop: boolean; isOver: boolean } {
+export function useDropState(days: Days, day: number, firstDay: number): { canDrop: boolean; isOver: boolean; duplicate: boolean } {
   const { active, over } = useDndContext();
   const dragged = active && draggedOf(active);
   const canTake = !dragged || canGoTo(days, dragged.routineId, dragged.from, day);
-  return { canDrop: day >= firstDay && canTake, isOver: !!active && placeOf(over)?.day === day };
+  const duplicate = !!dragged && day >= firstDay && day !== dragged.from.day && isAlreadyOn(days, dragged.routineId, dragged.from, day);
+  return { canDrop: day >= firstDay && canTake, isOver: !!active && placeOf(over)?.day === day, duplicate };
 }
 
 interface Props {
@@ -82,6 +87,7 @@ interface Props {
 
 /** Dragging sessions between days: by mouse, by touch after a short hold, and by keyboard from the handle. */
 export function WeekDnd({ days, nameOf, onDrop, children }: Props) {
+  const { tell, popup } = useReason("why-drop");
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: MOUSE_MOVE }),
     useSensor(TouchSensor, { activationConstraint: TOUCH_HOLD }),
@@ -97,7 +103,10 @@ export function WeekDnd({ days, nameOf, onDrop, children }: Props) {
   };
   const end = ({ active, over }: DragEndEvent) => {
     const to = placeOf(over);
-    if (to) onDrop(draggedOf(active), to);
+    if (!to) return;
+    const dragged = draggedOf(active);
+    if (over?.data.current?.duplicate) tell(alreadyOnText(dragged.name, to.day, "move"));
+    else onDrop(dragged, to);
   };
   return (
     <DndContext
@@ -121,6 +130,7 @@ export function WeekDnd({ days, nameOf, onDrop, children }: Props) {
       }}
     >
       {children}
+      {popup}
       <DragOverlay dropAnimation={null}>
         <Lifted />
       </DragOverlay>

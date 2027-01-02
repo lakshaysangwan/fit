@@ -326,6 +326,22 @@ test("a session can be dragged to another day with the mouse", async ({ page, is
   await expect(page.getByText("Push moved to Thursday.")).toBeVisible();
 });
 
+test("dropping a routine on a day that already has it explains why it stays put", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones drag by touch");
+  await member(page, [...ROUTINES, plan(["push"], ["push"])]);
+  await open(page, "/week", at(MON));
+  const from = (await day(page, "Monday").getByRole("heading", { name: "Push" }).boundingBox())!;
+  const to = (await day(page, "Tuesday").boundingBox())!;
+  await page.mouse.move(from.x + 5, from.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toContainText("Push is already on Tuesday.");
+  await page.getByRole("button", { name: "OK" }).click();
+  await expect(day(page, "Monday").getByRole("heading", { name: "Push" })).toBeVisible();
+  await expect(day(page, "Tuesday").getByRole("heading", { name: "Push" })).toHaveCount(1);
+});
+
 test("a session can be dragged with a finger after a short hold, and a quick swipe moves nothing", async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== "chromium", "Only Chromium can send real touches");
   await member(page, THREE_DAYS);
