@@ -12,6 +12,7 @@ export function useSyncText(): string {
   const { status, unsynced } = useStore().sync;
   if (status === "local") return "Saved on this phone only";
   if (status === "syncing") return "Saving to your account…";
+  if (status === "storage_limit") return "Your account is full. Your changes are safe on this device.";
   if (status === "offline") return unsynced ? `Offline. ${changes(unsynced)} saved on this device, waiting to upload.` : "Offline. Everything is saved.";
   if (unsynced) return status === "failed" ? `${changes(unsynced)} could not be uploaded yet. Still saved on this device.` : `${changes(unsynced)} waiting to upload.`;
   return status === "failed" ? "Could not check for changes. Trying again soon." : "Everything is saved to your account.";

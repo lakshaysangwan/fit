@@ -9,6 +9,8 @@ export interface LocalRecord<K extends RecordKind = RecordKind> {
   updatedAt: number;
   /** 1 until the server has this version. A number because IndexedDB cannot index booleans. */
   dirty: 0 | 1;
+  /** This version was refused because its account reached the storage limit. */
+  storageBlocked?: true;
 }
 
 const CURSOR_KEY = "cursor";
@@ -70,6 +72,10 @@ export class FitDb extends Dexie {
   async live<K extends RecordKind>(kind: K): Promise<(RecordData[K] & { id: string })[]> {
     const rows = (await this.records.where("kind").equals(kind).toArray()) as LocalRecord<K>[];
     return rows.flatMap((row) => (row.data ? [{ ...row.data, id: row.id }] : []));
+  }
+
+  async hasPendingUpload(): Promise<boolean> {
+    return !!(await this.records.where("dirty").equals(1).filter((record) => !record.storageBlocked).first());
   }
 
   unsyncedCount(): Promise<number> {

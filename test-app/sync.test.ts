@@ -16,6 +16,7 @@ class FakeServer {
   offline = false;
   loseNextResponse = false;
   rejectIds = new Set<string>();
+  storageFull = false;
   signedOut = false;
   duringPush: (() => Promise<void>) | null = null;
 
@@ -35,6 +36,10 @@ class FakeServer {
 
   private async push(records: SyncRecord[]) {
     this.pushes++;
+    if (this.storageFull && records.some((r) => !r.deleted && (!this.rows.has(r.id) ||
+      JSON.stringify(r.data).length > JSON.stringify(this.rows.get(r.id)!.data).length))) {
+      throw new ApiError(413, "storage_limit", "Account full");
+    }
     if (records.some((r) => this.rejectIds.has(r.id))) throw new ApiError(400, "validation", "Bad record");
     for (const record of structuredClone(records)) {
       const current = this.rows.get(record.id);
@@ -149,6 +154,36 @@ describe("sync", () => {
     expect([...server.rows.keys()].sort()).toEqual(["a", "c"]);
     expect(await names(phone)).toEqual(["a", "bad", "c"]);
     expect(await phone.unsyncedCount()).toBe(1);
+  });
+
+  it("parks refused versions while still syncing deletions, smaller edits and manual retries", async () => {
+    await save(phone, "shrink", "A long workout");
+    await save(phone, "delete", "Delete this workout");
+    expect(await syncOnce(phone, server.api)).toBe("synced");
+
+    server.storageFull = true;
+    await save(phone, "new", "New workout");
+    await save(phone, "shrink", "Growing beyond the account limit");
+    expect(await syncOnce(phone, server.api)).toBe("storage_limit");
+    expect(await phone.hasPendingUpload()).toBe(false);
+    expect(await phone.unsyncedCount()).toBe(2);
+    const pushes = server.pushes;
+
+    const reopened = new FitDb(phone.userId);
+    expect(await syncOnce(reopened, server.api)).toBe("storage_limit");
+    expect(server.pushes).toBe(pushes);
+
+    await save(reopened, "shrink", "Shorter");
+    await reopened.change("workout", "delete", () => null);
+    expect(await syncOnce(reopened, server.api)).toBe("storage_limit");
+    expect(server.rows.get("shrink")?.data).toMatchObject({ name: "Shorter" });
+    expect(server.rows.get("delete")?.deleted).toBe(true);
+    expect(await names(reopened)).toContain("New workout");
+
+    server.storageFull = false;
+    expect(await syncOnce(reopened, server.api, undefined, true)).toBe("synced");
+    expect(await reopened.unsyncedCount()).toBe(0);
+    reopened.close();
   });
 
   it("keeps everything when the session has ended", async () => {

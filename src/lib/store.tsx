@@ -53,10 +53,12 @@ function useSync(db: FitDb, isLocal: boolean) {
   const [status, setStatus] = useState<SyncStatus>(isLocal ? "local" : "syncing");
   const running = useRef(false);
   const again = useRef(false);
+  const retryRequested = useRef(false);
   const timer = useRef<number>(undefined);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (retryBlocked = false) => {
     if (isLocal) return;
+    retryRequested.current ||= retryBlocked;
     if (running.current) {
       again.current = true;
       return;
@@ -66,7 +68,9 @@ function useSync(db: FitDb, isLocal: boolean) {
     let result: SyncResult;
     do {
       again.current = false;
-      result = await syncOnce(db, api);
+      const retry = retryRequested.current;
+      retryRequested.current = false;
+      result = await syncOnce(db, api, undefined, retry);
     } while (again.current && result !== "signed_out" && result !== "account_changed");
     running.current = false;
     if (result === "signed_out" || result === "account_changed") sessionEnded(db.userId, result === "account_changed");
@@ -86,7 +90,7 @@ function useSync(db: FitDb, isLocal: boolean) {
     soon(0);
     const onVisible = () => void (document.visibilityState === "visible" && run());
     const onOnline = () => void run();
-    const retry = window.setInterval(() => void db.unsyncedCount().then((n) => (n > 0 ? run() : undefined)), RETRY_MS);
+    const retry = window.setInterval(() => void db.hasPendingUpload().then((pending) => (pending ? run() : undefined)), RETRY_MS);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -169,7 +173,7 @@ function LoadedStore({ user, db, sync: { status, run, soon }, fallback, children
       plan: plans.find((p) => p.id === PLAN_ID) ?? null,
       overrides,
       change,
-      sync: { status, unsynced: status === "local" ? 0 : unsynced, now: () => void run() },
+      sync: { status, unsynced: status === "local" ? 0 : unsynced, now: () => void run(true) },
     };
   }, [user, db, workouts, routines, custom, settings, plans, overrides, catalog, change, status, unsynced, run]);
 

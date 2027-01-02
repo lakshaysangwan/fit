@@ -55,6 +55,27 @@ test.describe("the first download on a device", () => {
   });
 });
 
+test("a full account explains the problem and leaves pending changes on this device", async ({ page }) => {
+  await member(page, [inProgress()]);
+  let pushes = 0;
+  await page.route(SYNC_URL, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    pushes++;
+    await route.fulfill({ status: 413, json: { code: "storage_limit", error: "Account full" } });
+  });
+  await page.clock.install();
+  await page.goto("/workout");
+  await page.getByRole("button", { name: "Log set 2", exact: true }).click();
+  await page.goto("/settings");
+  const full = "Your account is full. Your changes are safe on this device.";
+  await expect(page.getByText(full, { exact: true })).toBeVisible();
+  const attempted = pushes;
+  expect(attempted).toBeGreaterThan(0);
+  await page.clock.fastForward(70_000);
+  await expect(page.getByText(full, { exact: true })).toBeVisible();
+  expect(pushes).toBe(attempted);
+});
+
 test.describe("finding the way", () => {
   test("going back returns to the same place in a long list", async ({ page }) => {
     test.skip(!isPhone(page), "side by side, the list never leaves the screen");

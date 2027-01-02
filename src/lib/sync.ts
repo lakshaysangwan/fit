@@ -2,15 +2,20 @@ import { PUSH_MAX_RECORDS, type PullResult, type SyncRecord } from "@shared/sche
 import { ApiError, type api as apiRequest } from "./api";
 import type { FitDb, LocalRecord } from "./db";
 
-export type SyncResult = "synced" | "offline" | "signed_out" | "account_changed" | "failed";
+export type SyncResult = "synced" | "offline" | "signed_out" | "account_changed" | "storage_limit" | "failed";
 
 const toSync = ({ id, kind, data, updatedAt }: LocalRecord) => ({ id, kind, data, updatedAt, deleted: data === null }) as SyncRecord;
 
-/** Marks records as saved, except any that changed again while the request was on its way. */
-async function markSaved(db: FitDb, sent: LocalRecord[]): Promise<void> {
+/** Keeps the upload outcome only for versions still pending on this device. */
+async function markUploads(db: FitDb, sent: LocalRecord[], refused: LocalRecord[]): Promise<void> {
+  const tried = [...sent, ...refused];
+  if (!tried.length) return;
   await db.transaction("rw", db.records, async () => {
-    const current = await db.records.bulkGet(sent.map(({ id }) => id));
-    await db.records.bulkPut(current.flatMap((record, i) => (record?.updatedAt === sent[i]!.updatedAt ? [{ ...record, dirty: 0 }] : [])));
+    const current = await db.records.bulkGet(tried.map(({ id }) => id));
+    await db.records.bulkPut(current.flatMap<LocalRecord>((record, i) => {
+      if (!record?.dirty || record.updatedAt !== tried[i]!.updatedAt) return [];
+      return i < sent.length ? [{ ...record, dirty: 0, storageBlocked: undefined }] : [{ ...record, storageBlocked: true }];
+    }));
   });
 }
 
@@ -32,16 +37,22 @@ function paced(api: typeof apiRequest, pause: typeof sleep): typeof apiRequest {
 const isRefused = (err: unknown) => err instanceof ApiError && (err.status === 400 || err.status === 413);
 
 /** Sends one batch. If the server refuses it, tries one by one so a single bad record cannot block the rest. Adds what went through to `saved`. */
-async function pushBatch(api: typeof apiRequest, batch: LocalRecord[], saved: LocalRecord[]): Promise<boolean> {
+async function pushBatch(api: typeof apiRequest, batch: LocalRecord[], saved: LocalRecord[], refused: LocalRecord[]): Promise<boolean> {
   try {
     await api("POST", "/sync", { records: batch.map(toSync) });
     saved.push(...batch);
     return true;
   } catch (err) {
     if (!isRefused(err)) throw err;
-    if (batch.length === 1) return false;
+    const full = err instanceof ApiError && err.code === "storage_limit";
+    if (batch.length === 1) {
+      if (full) refused.push(batch[0]!);
+      return false;
+    }
+    const half = Math.floor(batch.length / 2);
+    const parts = full ? [batch.slice(0, half), batch.slice(half)] : batch.map((record) => [record]);
     let allSaved = true;
-    for (const record of batch) allSaved = (await pushBatch(api, [record], saved)) && allSaved;
+    for (const part of parts) allSaved = (await pushBatch(api, part, saved, refused)) && allSaved;
     return allSaved;
   }
 }
@@ -49,21 +60,25 @@ async function pushBatch(api: typeof apiRequest, batch: LocalRecord[], saved: Lo
 /** Every note makes the screens read all workouts again. Sending something twice is harmless, so a long push makes few. */
 const NOTE_AFTER = 500;
 
-async function push(db: FitDb, api: typeof apiRequest): Promise<boolean> {
+async function push(db: FitDb, api: typeof apiRequest, retryBlocked: boolean): Promise<"synced" | "failed" | "storage_limit"> {
   const dirty = await db.records.where("dirty").equals(1).toArray();
+  const pending = dirty.filter((record) => retryBlocked || !record.storageBlocked);
+  pending.sort((a, b) => Number(a.data !== null) - Number(b.data !== null));
   const saved: LocalRecord[] = [];
-  const note = () => markSaved(db, saved.splice(0));
+  const refused: LocalRecord[] = [];
+  const note = () => markUploads(db, saved.splice(0), refused.splice(0));
   let allSaved = true;
   try {
-    for (let i = 0; i < dirty.length; i += PUSH_MAX_RECORDS) {
-      allSaved = (await pushBatch(api, dirty.slice(i, i + PUSH_MAX_RECORDS), saved)) && allSaved;
-      if (saved.length >= NOTE_AFTER) await note();
+    for (let i = 0; i < pending.length; i += PUSH_MAX_RECORDS) {
+      allSaved = (await pushBatch(api, pending.slice(i, i + PUSH_MAX_RECORDS), saved, refused)) && allSaved;
+      if (saved.length + refused.length >= NOTE_AFTER) await note();
     }
   } finally {
     // Also when the connection broke half-way: what the server has does not need to go again.
     await note();
   }
-  return allSaved;
+  if (await db.records.where("dirty").equals(1).filter((record) => !!record.storageBlocked).first()) return "storage_limit";
+  return allSaved ? "synced" : "failed";
 }
 
 /** Takes the server's version unless this device has a newer change that is still waiting to be sent. */
@@ -91,13 +106,13 @@ async function pull(db: FitDb, api: typeof apiRequest): Promise<void> {
 }
 
 /** Sends this device's changes, then fetches everyone else's. Safe to repeat at any time. */
-export async function syncOnce(db: FitDb, api: typeof apiRequest, pause = sleep): Promise<SyncResult> {
+export async function syncOnce(db: FitDb, api: typeof apiRequest, pause = sleep, retryBlocked = false): Promise<SyncResult> {
   const userQuery = `userId=${encodeURIComponent(db.userId)}`;
   const request = paced((method, path, body) => api(method, `${path}${path.includes("?") ? "&" : "?"}${userQuery}`, body), pause);
   try {
-    const allSaved = await push(db, request);
+    const result = await push(db, request, retryBlocked);
     await pull(db, request);
-    return allSaved ? "synced" : "failed";
+    return result;
   } catch (err) {
     if (!(err instanceof ApiError)) return "offline";
     if (err.code === "account_changed") return "account_changed";
