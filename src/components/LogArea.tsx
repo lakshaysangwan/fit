@@ -20,6 +20,8 @@ import { LogTitle, LogTop } from "./LogTop";
 
 /** In its column on a wide screen. */
 const PANEL_WIDTH = 400;
+/** The button that stays at the bottom of the panel, with the space around it. A field that is scrolled to stops above it. */
+const BUTTON_ROOM = "5.5rem";
 
 interface Props {
   log: WorkoutLog;
@@ -81,6 +83,7 @@ const panel = {
   flexShrink: 1,
   minHeight: 0,
   overflowY: "auto",
+  scrollPaddingBottom: BUTTON_ROOM,
   p: 2,
   pt: 1.5,
   pb: "max(16px, env(safe-area-inset-bottom))",

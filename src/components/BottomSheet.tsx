@@ -19,6 +19,9 @@ const fromBottom = {
   "& .MuiDialog-paper": { m: { xs: 0, [WIDE]: 4 }, width: "100%", maxHeight: "96dvh", borderRadius: { xs: "28px 28px 0 0", [WIDE]: 7 }, pb: "env(safe-area-inset-bottom)" },
 };
 
+/** With little room, above a keyboard, it scrolls. Without `gridAutoRows` a number field would be squeezed flat instead. */
+const content = { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "max-content", gap: 2, pb: 2 };
+
 /** A sheet whose changes count at once, so all it needs is a way out. */
 export function BottomSheet({ open, onClose, title, children }: Props) {
   const titleId = useId();
@@ -27,7 +30,7 @@ export function BottomSheet({ open, onClose, title, children }: Props) {
       <DialogTitle id={titleId} variant="h2" sx={{ pt: 2, pb: 1 }}>
         {title}
       </DialogTitle>
-      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, pb: 2 }}>{children}</DialogContent>
+      <DialogContent sx={content}>{children}</DialogContent>
       <Box sx={{ px: 3, pb: 2 }}>
         <Button fullWidth size="large" variant="contained" onClick={onClose}>
           Done

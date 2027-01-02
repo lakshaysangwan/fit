@@ -35,7 +35,7 @@ interface Props {
   /** What was logged a moment ago, in words. Nothing can be logged while this is shown. */
   justLogged: string | null;
   isCompact: boolean;
-  /** Keeps only the fields and the button, for a small phone with its keyboard open. */
+  /** Keeps only what numbers are typed in and the button, for a small phone with its keyboard open. */
   isBare: boolean;
   /** Each time this goes up, the cursor goes to the first field. */
   focusCount: number;
@@ -88,7 +88,7 @@ export function LogPanel(props: Props) {
       {onPlace && !isBare && <PlaceSwitch placeId={placeId} onChange={onPlace} />}
       {onMode && !isBare && <RunModeSwitch exercise={exercise} mode={mode} onChange={onMode} />}
       <SetFields key={setKey + mode} {...props} stopwatch={stopwatch} isCompact={isCompact} onChange={onEdit} />
-      {!isBare && <SetExtras {...props} onChange={onEdit} />}
+      <SetExtras {...props} onChange={onEdit} />
       <Box sx={alwaysInView}>
         <LogButtons {...props} missing={missing} isTiming={stopwatch.elapsedS !== null} />
       </Box>

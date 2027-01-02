@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { SyncRecord, WorkoutSet } from "../shared/schemas.ts";
 import { lift, member, pastWorkout, routineRecord, run } from "./helpers.ts";
 import { expect, test } from "./test.ts";
@@ -12,6 +12,8 @@ const PLANK = "Plank";
 
 const LEGS = pastWorkout("old", 3, "Legs", [[SQUAT, [lift(80, 5), lift(80, 5), lift(80, 5)]]]);
 const SMALL_PHONE = { width: 360, height: 640 };
+/** What the keyboard leaves of a small and of a large phone's screen. */
+const ABOVE_KEYBOARD = { small: 400, large: 570 };
 
 const weight = (page: Page) => page.getByLabel("Weight (kg)", { exact: true });
 const reps = (page: Page) => page.getByLabel("Reps", { exact: true });
@@ -341,6 +343,62 @@ test.describe("runs and holds", () => {
     await page.getByRole("link", { name: /Resume/ }).first().click();
     await button(page, "Stop and log set 1").click();
     await expect(button(page, /^Set 1, 0:0[2-9], done/)).toBeVisible();
+  });
+});
+
+test.describe("with the phone's keyboard open", () => {
+  test.skip(({ isMobile }) => !isMobile, "Only a phone has a keyboard that takes half the screen");
+
+  /** The button to log stays at the bottom of the panel, and could lie over the field. */
+  const isOnTop = (field: Locator) =>
+    field.evaluate((input) => {
+      const { x, y, width, height } = input.getBoundingClientRect();
+      return input.closest("label, [role=group], .MuiFormControl-root")!.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+
+  /** What a phone does when a number is tapped: the cursor goes there, and the keyboard takes its part of the screen. */
+  async function typeOnPhone(page: Page, field: Locator, text: string, height = ABOVE_KEYBOARD.small): Promise<void> {
+    const full = page.viewportSize()!;
+    await field.tap();
+    await expect(field).toBeFocused();
+    await page.setViewportSize({ width: full.width, height });
+    // On a small phone the header makes room for the fields, which shows that the page has noticed.
+    if (height === ABOVE_KEYBOARD.small) await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(field).toBeFocused();
+    // A phone scrolls to the field by itself once the keyboard is there. A smaller window does not.
+    await field.evaluate((input) => input.scrollIntoView({ block: "nearest" }));
+    await expect.poll(() => isOnTop(field), "nothing covers the number").toBe(true);
+    await page.keyboard.type(text);
+    await expect(field).toHaveValue(text);
+    await page.setViewportSize(full);
+    await expect(field).toHaveValue(text);
+  }
+
+  for (const [place, exercise] of [["an outdoor", RUN], ["a treadmill", TREADMILL]] as const) {
+    test(`every number of ${place} run can be typed`, async ({ page }) => {
+      await again(page, pastWorkout("old", 3, "Run", [[exercise, [run(5, 30)]]]));
+      await button(page, "Top speed").tap();
+      await typeOnPhone(page, page.getByLabel("Top speed", { exact: true }), "13");
+      await typeOnPhone(page, page.getByLabel("Top speed", { exact: true }), "14.5", ABOVE_KEYBOARD.large);
+      await typeOnPhone(page, page.getByLabel("Distance (km)", { exact: true }), "6");
+      await typeOnPhone(page, page.getByLabel("Hours", { exact: true }), "1");
+      await typeOnPhone(page, page.getByLabel("Minutes", { exact: true }), "12");
+      await typeOnPhone(page, page.getByLabel("Seconds", { exact: true }), "34");
+      await log(page, "run");
+      await expect(button(page, /^Run, 6 km in 1:12:34, top 14\.5 km\/h, done/)).toBeVisible();
+    });
+  }
+
+  test("the weight, the reps and the numbers in the plates sheet can be typed", async ({ page }) => {
+    await again(page);
+    await typeOnPhone(page, weight(page), "82.5");
+    await typeOnPhone(page, reps(page), "6");
+    await button(page, "Plates").tap();
+    await button(page, "Change plate sizes").tap();
+    await typeOnPhone(page, page.getByLabel("Another size (kg)"), "7.5");
+    await page.getByRole("dialog", { name: "Your plates" }).getByRole("button", { name: "Done" }).tap();
+    await button(page, "Weight unknown").tap();
+    await typeOnPhone(page, page.getByRole("dialog", { name: "Plates", exact: true }).getByLabel("Plates", { exact: true }), "7");
   });
 });
 

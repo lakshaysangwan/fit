@@ -20,6 +20,8 @@ interface Props {
   settings: Settings;
   value: WorkoutSet;
   mode: RunMode;
+  /** Leaves out all but what numbers are typed in. That has to stay: a field that goes away takes the phone's keyboard with it. */
+  isBare: boolean;
   onChange(part: Draft): void;
   /** Left out when there is no run to end. */
   onEndRun?(): void;
@@ -32,9 +34,9 @@ const BARBELL_INSET = "2px";
 export function SetExtras(props: Props) {
   const { metric, equipment } = props.exercise;
   if (metric === "weight_reps") return hasPlates(equipment) ? <Plates {...props} /> : null;
-  if (metric === "reps") return <AddedWeight {...props} />;
-  if (metric === "duration") return null;
-  return props.mode === "parts" ? <PartExtras {...props} /> : <RunExtras {...props} />;
+  if (metric === "distance_duration" && props.mode === "whole") return <RunExtras {...props} />;
+  if (metric === "duration" || props.isBare) return null;
+  return metric === "reps" ? <AddedWeight {...props} /> : <PartExtras {...props} />;
 }
 
 const Row = ({ children }: { children: ReactNode }) => <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minHeight: TOUCH_TARGET }}>{children}</Box>;
@@ -48,21 +50,25 @@ function QuietButton({ icon, children, onClick }: { icon?: ReactNode; children: 
   );
 }
 
-function Plates({ exercise: { equipment }, settings, value, onChange }: Props) {
+function Plates({ exercise: { equipment }, settings, value, isBare, onChange }: Props) {
   const { weightUnit } = settings;
   const sheet = useSheet("plates");
   const startBar = startBarFor(equipment, weightUnit);
   const side = startBar === NO_BAR || !value.weightG ? null : sideInWords(value.weightG, barFor(value.weightG, weightUnit, startBar), weightUnit, plateSizes(settings, weightUnit));
   return (
-    <Row>
-      <QuietButton icon={<BarbellIcon sx={{ ml: BARBELL_INSET }} />} onClick={sheet.show}>
-        Plates
-      </QuietButton>
-      <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
-        {value.plates === null ? side && `${side} on each side` : (splitInWords(value.plates, startBar !== NO_BAR) ?? "On all sides together")}
-      </Typography>
+    <>
+      {!isBare && (
+        <Row>
+          <QuietButton icon={<BarbellIcon sx={{ ml: BARBELL_INSET }} />} onClick={sheet.show}>
+            Plates
+          </QuietButton>
+          <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
+            {value.plates === null ? side && `${side} on each side` : (splitInWords(value.plates, startBar !== NO_BAR) ?? "On all sides together")}
+          </Typography>
+        </Row>
+      )}
       <PlateSheet open={sheet.open} onClose={sheet.hide} value={value} settings={settings} equipment={equipment} onChange={onChange} />
-    </Row>
+    </>
   );
 }
 
@@ -77,18 +83,20 @@ function AddedWeight({ value, onChange }: Props) {
   );
 }
 
-function RunExtras({ settings: { distanceUnit }, value, onChange }: Props) {
+function RunExtras({ settings: { distanceUnit }, value, isBare, onChange }: Props) {
   const isOpen = value.topSpeedMPerH !== null;
   return (
     <>
-      <Row>
-        <Average text={formatAverage(value, distanceUnit)} />
-        {!isOpen && (
-          <QuietButton icon={<AddIcon />} onClick={() => onChange({ topSpeedMPerH: 0 })}>
-            Top speed
-          </QuietButton>
-        )}
-      </Row>
+      {!isBare && (
+        <Row>
+          <Average text={formatAverage(value, distanceUnit)} />
+          {!isOpen && (
+            <QuietButton icon={<AddIcon />} onClick={() => onChange({ topSpeedMPerH: 0 })}>
+              Top speed
+            </QuietButton>
+          )}
+        </Row>
+      )}
       {isOpen && (
         <Row>
           <Box sx={{ minWidth: 0 }}>
