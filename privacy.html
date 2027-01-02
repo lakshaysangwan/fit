@@ -56,7 +56,7 @@
         <li>When the account was made and confirmed.</li>
         <li>For each device that is signed in, a one-way hash of its session key, when you signed in and when the session ends.</li>
         <li>For each link that was emailed to you, a one-way hash of its key, and when it was made and used.</li>
-        <li>Counts that stop abuse: how many emails an account was sent in a day, and how many wrong passwords were tried for an address in an hour. That address is kept as a one-way hash.</li>
+        <li>Counts that limit abuse: emails sent per account and per network, and wrong passwords tried for an email address and network. The counter keys use hashes of email and network addresses.</li>
       </ul>
       <p>{{APP}} does not ask for your name, age, phone number, contacts or location.</p>
 
@@ -85,8 +85,10 @@
 
       <h2>IP addresses and logs</h2>
       <p>
-        Your IP address is used for a moment to limit how often someone can sign in or sign up. It is not stored with your account. Cloudflare also keeps
-        technical logs of requests to the server, to find faults and abuse. They hold the time, the address of the page or function, the result, and details that
+        {{APP}} hashes your IPv4 address or the network portion of your IPv6 address to limit password guesses and verification and reset emails.
+        Sign-in and sign-up rate limits also use hashed keys. {{APP}} stores the hash, the count and when the counter expires.
+        Email counters expire after 24 hours and password counters after one hour. Expired counters are removed the next time someone signs up.
+        Cloudflare separately keeps technical logs of requests to the server, to find faults and abuse. They hold the time, the address of the page or function, the result, and details that
         browsers send along, such as the IP address and the kind of browser. They do not hold what you log or your password, and they are deleted within 7 days.
       </p>
 

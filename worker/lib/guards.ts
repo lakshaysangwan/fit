@@ -37,7 +37,7 @@ export function tooMany(message: string, retryAfterSeconds: number) {
 }
 
 /** One IPv6 connection comes with more addresses than anyone could block. They share the first four groups. */
-export function requestNetwork(c: Context<AppEnv>): string {
+function requestNetwork(c: Context<AppEnv>): string {
   const ip = (c.req.header("cf-connecting-ip") ?? "unknown").toLowerCase();
   if (!ip.includes(":")) return ip;
   const [before, after] = ip.split("::");
@@ -47,9 +47,11 @@ export function requestNetwork(c: Context<AppEnv>): string {
   return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":");
 }
 
-/** Cloudflare sets this header itself, so a client cannot fake it. */
-export function limitByIp(c: Context<AppEnv>, action: string): Promise<void> {
-  return rateLimit(c, "RL_AUTH", `${action}:ip:${requestNetwork(c)}`);
+/** Cloudflare sets the address header. Counter keys receive only the hash of its network. */
+export const networkHash = (c: Context<AppEnv>) => sha256Hex(`network:${requestNetwork(c)}`);
+
+export async function limitByIp(c: Context<AppEnv>, action: string): Promise<void> {
+  await rateLimit(c, "RL_AUTH", `${action}:ip:${await networkHash(c)}`);
 }
 
 /** Keyed by a hash so the address itself never sits in a limiter key. */

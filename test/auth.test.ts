@@ -161,18 +161,27 @@ describe("sign up and email verification", () => {
     const headers = { "cf-connecting-ip": "203.0.113.41" };
     expect((await api("POST", path, { body: { email }, headers })).status).toBe(202);
     expect(await env.DB.prepare("SELECT used FROM counters WHERE key = ?").bind(`${budget}:all`).first("used")).toBe(3);
-    expect(await env.DB.prepare("SELECT used FROM counters WHERE key = ?").bind(`${networkBudget}:203.0.113.41`).first("used")).toBeNull();
+    expect(await env.DB.prepare("SELECT used FROM counters WHERE key = ?").bind(`${networkBudget}:${await sha256Hex("network:203.0.113.41")}`).first("used")).toBeNull();
+  });
+
+  it("stores only a hash of the network in email counters", async () => {
+    const email = newEmail();
+    const headers = { "cf-connecting-ip": "203.0.113.77" };
+    expect((await api("POST", "/auth/signup", { body: { email, password: PASSWORD, code: CODE }, headers })).status).toBe(202);
+    const { results } = await env.DB.prepare("SELECT key FROM counters").all<{ key: string }>();
+    expect(results.map(({ key }) => key)).toContain(`signupEmailsPerNetwork:${await sha256Hex("network:203.0.113.77")}`);
+    expect(JSON.stringify(results)).not.toContain("203.0.113.77");
   });
 
   it("shares the verification network cap across sign-ups and resends and isolates reset allowance", async () => {
     const { email } = await member();
-    await useUp("signupEmailsPerNetwork:2001:db8:0:0", 5);
+    await useUp(`signupEmailsPerNetwork:${await sha256Hex("network:2001:db8:0:0")}`, 5);
     const headers = { "cf-connecting-ip": "2001:db8::42" };
     expect((await api("POST", "/auth/signup", { body: { email: newEmail(), password: PASSWORD, code: CODE }, headers })).status).toBe(429);
     expect((await api("POST", "/auth/verify/resend", { body: { email: newEmail() }, headers })).status).toBe(429);
     expect((await api("POST", "/auth/forgot", { body: { email }, headers })).status).toBe(202);
     expect(await tokenFor(email, "reset")).toBeTruthy();
-    await useUp("resetEmailsPerNetwork:2001:db8:0:0", 3);
+    await useUp(`resetEmailsPerNetwork:${await sha256Hex("network:2001:db8:0:0")}`, 3);
     expect((await api("POST", "/auth/forgot", { body: { email: newEmail() }, headers })).status).toBe(429);
     expect((await signup(newEmail())).status).toBe(202);
   });
@@ -239,7 +248,7 @@ describe("login", () => {
     const onNetwork = (email: string, password = PASSWORD) => api("POST", "/auth/login", { body: { email, password }, headers });
     for (const address of [email, stranger]) {
       expect((await onNetwork(address, "guess")).status).toBe(401);
-      const key = `wrongPasswords:${await sha256Hex(address)}:2001:db8:0:0`;
+      const key = `wrongPasswords:${await sha256Hex(address)}:${await sha256Hex("network:2001:db8:0:0")}`;
       expect(await env.DB.prepare("SELECT used FROM counters WHERE key = ?").bind(key).first("used")).toBe(1);
       await useUp(key, 20);
     }

@@ -5,7 +5,7 @@ import { getDb, type Db } from "../db";
 import { emailTokens, sessions, users } from "../db/schema";
 import { emails, requireEmailSetup, sendLater, sendsEmail } from "../lib/email";
 import { sha256Hex } from "../lib/crypto";
-import { limitByEmail, limitByIp, requestNetwork, tooMany } from "../lib/guards";
+import { limitByEmail, limitByIp, networkHash, tooMany } from "../lib/guards";
 import { apiError, readJson } from "../lib/http";
 import { deleteOldCounters, forgivePasswords, isSpent, spendIf } from "../lib/limits";
 import { hashPassword, verifyNothing, verifyPassword } from "../lib/password";
@@ -31,12 +31,12 @@ async function requireBudget(c: Context<AppEnv>, purpose: TokenPurpose): Promise
     console.warn(JSON.stringify({ event: "daily_limit_reached", budget }));
     throw apiError(503, "We have sent all the emails we can for today. Try again tomorrow.");
   }
-  if (await isSpent(db, networkBudget(purpose), requestNetwork(c))) {
+  if (await isSpent(db, networkBudget(purpose), await networkHash(c))) {
     throw tooMany("This network has reached its daily email limit. Try again tomorrow.", 24 * HOUR_SECONDS);
   }
 }
 
-const emailNetwork = (c: Context<AppEnv>) => sendsEmail(c.env) ? requestNetwork(c) : null;
+const emailNetwork = (c: Context<AppEnv>) => sendsEmail(c.env) ? networkHash(c) : null;
 
 /** Clears expired rows when someone signs up, which saves having a scheduled job. Each delete uses an index. */
 async function deleteExpired(db: Db): Promise<void> {
@@ -73,7 +73,7 @@ async function claimEmail(db: Db, email: string, passwordHash: string): Promise<
 }
 
 async function sendVerifyLink(c: Context<AppEnv>, db: Db, id: string, email: string, passwordHash: string): Promise<void> {
-  const token = await issueToken(db, id, "verify", emailNetwork(c), passwordHash);
+  const token = await issueToken(db, id, "verify", await emailNetwork(c), passwordHash);
   if (token) sendLater(c, email, emails.verify(c.env.APP_ORIGIN, token));
 }
 
@@ -139,7 +139,7 @@ export const authRoutes = new Hono<AppEnv>()
     const { email, password } = await readJson(c, loginSchema);
     await limitByEmail(c, "login", email);
     const db = getDb(c.env);
-    const address = `${await sha256Hex(email)}:${requestNetwork(c)}`;
+    const address = `${await sha256Hex(email)}:${await networkHash(c)}`;
     if (await isSpent(db, "wrongPasswords", address)) throw tooMany(TOO_MANY_PASSWORDS, HOUR_SECONDS);
     const user = await db.select().from(users).where(eq(users.email, email)).get();
     const isRight = user ? await verifyPassword(password, user.passwordHash) : await verifyNothing(password);
@@ -171,7 +171,7 @@ export const authRoutes = new Hono<AppEnv>()
       .from(users)
       .where(and(eq(users.email, email), isNotNull(users.emailVerifiedAt)))
       .get();
-    const token = user && (await issueToken(db, user.id, "reset", emailNetwork(c)));
+    const token = user && (await issueToken(db, user.id, "reset", await emailNetwork(c)));
     if (token) sendLater(c, email, emails.reset(c.env.APP_ORIGIN, token));
     return c.json({ ok: true }, 202);
   })
