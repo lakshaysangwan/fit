@@ -32,3 +32,4 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+apply from: '../licences.gradle'

@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { licences } from "./scripts/licences.ts";
 import { fromRoot, ROOT } from "./scripts/root.ts";
 
 const PRODUCTION = "https://fit.lakshaysangwan.dev";
@@ -30,6 +31,7 @@ export default defineConfig(({ mode }) => {
     build: { outDir: fromRoot(isDebug ? "android/web-debug/public" : "android/web"), emptyOutDir: true },
     plugins: [
       react(),
+      licences("android"),
       {
         name: "security-policy",
         transformIndexHtml: () => [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: POLICY }, injectTo: "head-prepend" }],

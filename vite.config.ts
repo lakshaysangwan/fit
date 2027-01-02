@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { fromRoot, ROOT } from "./scripts/root.ts";
+import { licences } from "./scripts/licences.ts";
 import { publicPages } from "./scripts/site.ts";
 import { APP_NAME } from "./shared/app.ts";
 
@@ -16,6 +17,7 @@ export default defineConfig({
   plugins: [
     react(),
     publicPages(),
+    licences("website"),
     cloudflare(persistDir ? { persistState: { path: persistDir } } : {}),
     VitePWA({
       // Ask first: reloading by itself could interrupt someone in the middle of a set.

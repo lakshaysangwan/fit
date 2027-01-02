@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -78,6 +79,11 @@ export function Settings() {
       <InstallSection />
       {isGuest(user) ? <GuestAccount /> : <AccountSection />}
       <AppVersion />
+      <Group>
+        <Row label="Open source">
+          <Button component={Link} to="/settings/licences">Licences</Button>
+        </Row>
+      </Group>
       <PublicLinks showSource />
     </Page>
   );

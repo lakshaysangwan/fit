@@ -23,6 +23,7 @@ import { Progress } from "./pages/Progress";
 import { RoutineEditor } from "./pages/RoutineEditor";
 import { Routines } from "./pages/Routines";
 import { Running } from "./pages/Running";
+import { Licences } from "./pages/Licences";
 import { Settings } from "./pages/Settings";
 import { Today } from "./pages/Today";
 import { WeekPage } from "./pages/WeekPage";
@@ -120,6 +121,7 @@ const router = createBrowserRouter([
             ],
           },
           { path: "/settings", element: <Settings /> },
+          { path: "/settings/licences", element: <Licences /> },
           { path: "*", element: <Navigate to="/" replace /> },
         ],
       },

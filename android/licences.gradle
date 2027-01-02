@@ -1,0 +1,86 @@
+import groovy.json.JsonOutput
+import groovy.xml.XmlSlurper
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.util.zip.ZipInputStream
+
+abstract class NativeLicences extends DefaultTask {
+    @OutputDirectory abstract DirectoryProperty getOutputDirectory()
+
+    static Map<String, String> noticesIn(InputStream input) {
+        def notices = [:]
+        new ZipInputStream(input).withCloseable { zip ->
+            for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry) {
+                if (entry.directory) continue
+                def name = entry.name
+                if (name ==~ /(?i)(?:META-INF\/(?:.*\/)?)?(?:licen[cs]e|notice|copying|copyright)(?:[._-].*)?/ || name.startsWith("META-INF/licenses/")) {
+                    notices[name] = new String(zip.readAllBytes(), 'UTF-8').trim()
+                } else if (name == 'classes.jar' || (name.startsWith('libs/') && name.endsWith('.jar'))) {
+                    noticesIn(new ByteArrayInputStream(zip.readAllBytes())).each { path, text ->
+                        notices["${name}/${path}"] = text
+                    }
+                }
+            }
+        }
+        return notices
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def runtime = configurations.named("${variant.name}RuntimeClasspath")
+    def external = runtime.get().incoming.artifactView {
+        componentFilter { it instanceof ModuleComponentIdentifier }
+    }.artifacts
+    def apache = rootProject.file('../node_modules/dexie/LICENSE')
+    def ionic = rootProject.file('../docs/licences/ionfilesystem-android-2.0.0.txt')
+    def apacheModules = ["org.jetbrains:annotations", "org.jspecify:jspecify", "com.google.guava:listenablefuture"]
+    def generate = tasks.register("generate${variant.name.capitalize()}NativeLicences", NativeLicences) {
+        outputDirectory.set(layout.buildDirectory.dir("generated/licences/${variant.name}"))
+        inputs.files(external.artifactFiles, apache, ionic)
+        doLast {
+            def artifacts = external.artifacts
+            def ids = artifacts.collect { it.id.componentIdentifier }.unique()
+            def pomDependencies = ids.collect { dependencies.create("${it.group}:${it.module}:${it.version}@pom") }
+            def metadata = configurations.detachedConfiguration(*pomDependencies)
+            metadata.transitive = false
+            def poms = metadata.incoming.artifactView { lenient = true }.artifacts.artifacts.collectEntries { artifact ->
+                [(artifact.id.componentIdentifier.displayName): new XmlSlurper(false, false).parse(artifact.file)]
+            }
+            def missing = []
+            def notices = artifacts.groupBy { it.id.componentIdentifier }.collect { id, files ->
+                def embedded = [:]
+                files.each { artifact ->
+                    artifact.file.withInputStream { input -> embedded.putAll(NativeLicences.noticesIn(input)) }
+                }
+                def declared = poms[id.displayName]?.licenses?.license?.collect { [name: it.name.text(), url: it.url.text()] } ?: []
+                // These projects publish under Apache-2.0 even when the POM is unavailable offline.
+                def apacheProject = id.group.startsWith("androidx.") || id.group == "org.jetbrains.kotlin" ||
+                    apacheModules.contains("${id.group}:${id.module}".toString()) ||
+                    (id.group == "org.jetbrains.kotlinx" && (id.module.startsWith("kotlinx-coroutines") || id.module.startsWith("kotlinx-serialization")))
+                if (!declared && apacheProject) {
+                    declared = [[name: "Apache-2.0", url: "https://www.apache.org/licenses/LICENSE-2.0"]]
+                }
+                if (id.displayName == "io.ionic.libs:ionfilesystem-android:2.0.0") {
+                    embedded["LICENSE"] = ionic.getText("UTF-8").trim()
+                    declared = [[name: "MIT", url: ""]]
+                }
+                def apache2 = declared.any { it.url.toLowerCase().contains('apache.org/licenses/license-2.0') ||
+                    (it.name.toLowerCase().contains('apache') && it.name.contains('2.0')) }
+                def texts = embedded.values().findAll { it }.unique()
+                if (apache2 && !texts.any { it.contains('TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION') }) {
+                    texts.add(apache.getText('UTF-8').trim())
+                }
+                if (!texts || (!apache2 && !embedded.keySet().any { it ==~ /(?i).*\b(?:licen[cs]e|copying)(?:[._-].*)?/ })) {
+                    missing.add(id.displayName)
+                }
+                [name: "${id.group}:${id.module}", version: id.version,
+                    licence: declared.collect { it.name ?: it.url }.findAll { it }.unique().join(', ') ?: 'See notice',
+                    text: texts.join('\n\n')]
+            }.sort { it.name }
+            if (missing) throw new GradleException("No full licence notice found for ${missing.join(', ')}")
+            def output = outputDirectory.file('public/fit-native-licences.js').get().asFile
+            output.parentFile.mkdirs()
+            output.setText("export default ${JsonOutput.toJson(notices)};\n", 'UTF-8')
+        }
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(generate) { it.outputDirectory }
+}

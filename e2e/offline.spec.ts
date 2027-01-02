@@ -2,6 +2,20 @@ import type { Page } from "@playwright/test";
 import { lift, member, pastWorkout } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
+test("Fit and dependency licences open offline from Settings", async ({ page, context }) => {
+  await member(page);
+  await page.goto("/settings");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Licences" }).click();
+  await expect(page.getByRole("heading", { name: "Licences" })).toBeVisible();
+  await page.getByText("Fit · AGPL-3.0-or-later", { exact: true }).click();
+  await expect(page.getByText(/GNU AFFERO GENERAL PUBLIC LICENSE/, { exact: false }).first()).toBeVisible();
+  await page.getByText(/^react \d.* · MIT$/).click();
+  await expect(page.getByText(/Permission is hereby granted/, { exact: false }).filter({ visible: true }).first()).toBeVisible();
+});
+
 const SQUAT = "Barbell_Squat";
 
 /** Opens the app once with a connection, until all of it is on the device. */
