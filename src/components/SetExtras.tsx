@@ -4,7 +4,7 @@ import BarbellIcon from "@mui/icons-material/FitnessCenterRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { MAX_SPEED_M_PER_H, type Exercise, type Settings, type WorkoutSet } from "@shared/schemas";
 import type { Draft } from "@/lib/drafts";
 import { useSheet } from "@/lib/hooks";
@@ -39,7 +39,7 @@ export function SetExtras(props: Props) {
   return metric === "reps" ? <AddedWeight {...props} /> : <PartExtras {...props} />;
 }
 
-const Row = ({ children }: { children: ReactNode }) => <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minHeight: TOUCH_TARGET }}>{children}</Box>;
+const Row = ({ children, ref }: { children: ReactNode; ref?: React.Ref<HTMLDivElement> }) => <Box ref={ref} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minHeight: TOUCH_TARGET }}>{children}</Box>;
 
 /** Neutral, because green is kept for the button that logs. */
 function QuietButton({ icon, children, onClick }: { icon?: ReactNode; children: ReactNode; onClick(): void }) {
@@ -85,20 +85,30 @@ function AddedWeight({ value, onChange }: Props) {
 
 function RunExtras({ settings: { distanceUnit }, value, isBare, onChange }: Props) {
   const isOpen = value.topSpeedMPerH !== null;
+  const row = useRef<HTMLDivElement>(null);
+  const reveal = useRef(false);
+  useLayoutEffect(() => {
+    if (!isOpen || !reveal.current) return;
+    reveal.current = false;
+    row.current?.scrollIntoView({ block: "nearest" });
+  }, [isOpen]);
   return (
     <>
       {!isBare && (
         <Row>
           <Average text={formatAverage(value, distanceUnit)} />
           {!isOpen && (
-            <QuietButton icon={<AddIcon />} onClick={() => onChange({ topSpeedMPerH: 0 })}>
+            <QuietButton icon={<AddIcon />} onClick={() => {
+              reveal.current = true;
+              onChange({ topSpeedMPerH: 0 });
+            }}>
               Top speed
             </QuietButton>
           )}
         </Row>
       )}
       {isOpen && (
-        <Row>
+        <Row ref={row}>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontWeight: 600 }}>Top speed</Typography>
             <Typography variant="body2" sx={{ color: "text.secondary" }}>

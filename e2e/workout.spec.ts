@@ -290,6 +290,19 @@ test.describe("plates and added weight", () => {
 });
 
 test.describe("runs and holds", () => {
+  test("reveals the top speed input above the Log button on a short screen", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 450 });
+    await again(page, pastWorkout("old", 3, "Morning run", [[RUN, [run(5, 30)]]]));
+    await button(page, "Top speed").click();
+    const speed = page.getByLabel("Top speed", { exact: true });
+    const logButton = button(page, "Log run");
+    await expect(speed).toBeVisible();
+    await expect(logButton).toBeVisible();
+    const inputBox = (await speed.boundingBox())!;
+    const buttonBox = (await logButton.boundingBox())!;
+    expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(buttonBox.y);
+  });
+
   test("a quick run is logged with its time and top speed", async ({ page }) => {
     await again(page, pastWorkout("old", 3, "Morning run", [[RUN, [run(5, 30)]]]));
     await expect(page.getByText("6:00 /km · 10 km/h")).toBeVisible();
