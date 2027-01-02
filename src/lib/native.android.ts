@@ -4,7 +4,7 @@ import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
-import { pageOfLink } from "./links";
+import { pageToOpen } from "./links";
 import type { Answer, Native as NativeApi } from "./native";
 import { createRestAlert } from "./restAlert";
 
@@ -108,9 +108,8 @@ export const native: NativeApi = {
   onLink(open) {
     const take = async (isFirst: boolean) => {
       const { url } = await Window.takeLink();
-      const page = url ? pageOfLink(url) : null;
-      // The start page only brings the app to the front: whoever is in a workout stays there.
-      if (page && new URL(page, location.origin).pathname !== "/") open(page, isFirst);
+      const page = url ? pageToOpen(url) : null;
+      if (page) open(page, isFirst);
     };
     void Window.addListener("link", () => void take(false).catch(ignore));
     void take(true).catch(ignore);

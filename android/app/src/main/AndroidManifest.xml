@@ -31,14 +31,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Links to the website's pages open here. Everything else there, such as /api, stays with the browser. src/lib/links.ts has the same list. -->
+            <!-- Links to the pages of the app open here. The website's own start page, its public pages and /api stay with the browser. src/lib/links.ts has the same list. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="fit.lakshaysangwan.dev" />
-                <data android:path="/" />
                 <data android:path="/workout" />
                 <data android:path="/settings" />
                 <data android:path="/login" />

@@ -1,15 +1,17 @@
 import manifest from "../android/app/src/main/AndroidManifest.xml?raw";
 import { describe, expect, it } from "vitest";
 import { opensLinks } from "@/lib/installedApp";
-import { pageOfLink } from "@/lib/links";
+import { pageOfLink, pageToOpen } from "@/lib/links";
 
 const SITE = "https://fit.lakshaysangwan.dev";
 
 describe("a link that opens the app", () => {
-  it.each(["/", "/verify#abc_-123", "/reset#abc", "/week", "/week/start?goal=weights", "/history/some-id", "/progress/Barbell_Squat", "/settings", "/routines/new", "/login"])("leads to the same page: %s", (page) => {
+  it.each(["/verify#abc_-123", "/reset#abc", "/week", "/week/start?goal=weights", "/history/some-id", "/progress/Barbell_Squat", "/settings", "/routines/new", "/login"])("leads to the same page: %s", (page) => {
     expect(pageOfLink(SITE + page)).toBe(page);
   });
-  it("may leave out the last slash", () => expect(pageOfLink(SITE)).toBe("/"));
+  it("to the sign-in page only brings the app to the front", () => {
+    expect([pageToOpen(`${SITE}/login`), pageToOpen(`${SITE}/week`), pageToOpen(SITE)]).toEqual([null, "/week", null]);
+  });
 
   it.each([
     "",
@@ -26,6 +28,12 @@ describe("a link that opens the app", () => {
     "https://evil.com@fit.lakshaysangwan.dev/verify",
     "https://fit.lakshaysangwan.dev:8443/verify",
     "https://www.fit.lakshaysangwan.dev/verify",
+    SITE,
+    `${SITE}/`,
+    `${SITE}/?a=1`,
+    `${SITE}/welcome`,
+    `${SITE}/privacy`,
+    `${SITE}/delete-account`,
     `${SITE}//evil.com/verify`,
     `${SITE}/\\evil.com`,
     `${SITE}/api/auth/me`,
@@ -43,7 +51,7 @@ describe("a link that opens the app", () => {
     for (const path of [...exact, ...starts.map((start) => `${start}x`)]) expect(pageOfLink(SITE + path), path).not.toBeNull();
     const isListed = (path: string) => exact.includes(path) || starts.some((start) => path.startsWith(start));
     for (const path of ["/week", "/week/start", "/history/a", "/progress/a", "/routines/a", "/workout", "/settings", "/login", "/signup", "/check-email", "/forgot", "/verify", "/reset"]) expect(isListed(path), path).toBe(true);
-    for (const path of ["/api/sync", "/.well-known/assetlinks.json", "/sw.js", "/assets/a.js"]) expect(isListed(path), path).toBe(false);
+    for (const path of ["", "/", "/welcome", "/privacy", "/delete-account", "/api/sync", "/.well-known/assetlinks.json", "/sw.js", "/assets/a.js"]) expect(isListed(path), path).toBe(false);
   });
 });
 

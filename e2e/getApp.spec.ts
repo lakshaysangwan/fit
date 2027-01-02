@@ -45,7 +45,7 @@ for (const { version, opens } of [
       await expect(page.locator(`a[href="${APK}"]`)).toHaveCount(1);
       return expect(open).toHaveCount(0);
     }
-    await expect(open).toHaveAttribute("href", new RegExp(`^intent://fit\\.lakshaysangwan\\.dev/#Intent;scheme=https;package=dev\\.lakshaysangwan\\.fit;.*S\\.browser_fallback_url=${encodeURIComponent(APK).replaceAll(".", "\\.")};end$`));
+    await expect(open).toHaveAttribute("href", new RegExp(`^intent://fit\\.lakshaysangwan\\.dev/login#Intent;scheme=https;package=dev\\.lakshaysangwan\\.fit;.*S\\.browser_fallback_url=${encodeURIComponent(APK).replaceAll(".", "\\.")};end$`));
     await expect(page.locator(`a[href="${APK}"]`)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings$/);
   });
@@ -59,7 +59,7 @@ test("Today offers to open the installed app, until it is closed or a workout ru
   await member(page);
   await page.goto("/");
   const open = page.getByRole("link", { name: "Open in app" });
-  await expect(open).toHaveAttribute("href", /^intent:\/\/fit\.lakshaysangwan\.dev\//);
+  await expect(open).toHaveAttribute("href", /^intent:\/\/fit\.lakshaysangwan\.dev\/login#/);
   await expect(open).not.toHaveAttribute("target");
   // Beside the page, not over it.
   const [notice, main] = [await open.boundingBox(), await page.getByRole("main").boundingBox()];

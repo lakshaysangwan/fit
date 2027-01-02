@@ -15,8 +15,8 @@ const HINT = "Your phone will ask you to allow the install.";
 /** On the website on an Android phone. Only the app itself can be used without an account, which is how it is told apart. */
 export const canGetApp = () => /Android/.test(navigator.userAgent) && !canBeGuest();
 
-/** Opens the app, and leads to the download when it was uninstalled in the meantime. Chrome only follows this after a tap. */
-const OPEN_APP = `intent://fit.lakshaysangwan.dev/#Intent;scheme=https;package=dev.lakshaysangwan.fit;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(NEWEST_APK)};end`;
+/** Opens the app, or the download when it was uninstalled in the meantime. Every version that takes links knows /login, and shows Today instead when someone is signed in. Chrome only follows this after a tap. */
+const OPEN_APP = `intent://fit.lakshaysangwan.dev/login#Intent;scheme=https;package=dev.lakshaysangwan.fit;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(NEWEST_APK)};end`;
 
 const DISMISSED_KEY = "fit.open-in-app-dismissed";
 
