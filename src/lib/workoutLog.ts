@@ -3,6 +3,7 @@ import type { Workout, WorkoutSet } from "@shared/schemas";
 import { chosenSet, clearDrafts, draftFor, dropDraft, editDraft, setRemoved, setRestored, useDrafts, withDrafts, type Draft } from "./drafts";
 import {
   addEntries,
+  addRoutine,
   addSet,
   dropPlanned,
   isSameTarget,
@@ -203,6 +204,7 @@ export function useWorkoutLog(stored: Saved<Workout>) {
     },
     move: (entryId: string, by: -1 | 1) => update((current) => moveEntry(current, entryId, by)),
     add: (entries: Workout["entries"]) => update((current) => addEntries(current, entries)),
+    addRoutine: (routine: { id: string; name: string }, entries: Workout["entries"]) => update((current) => addRoutine(current, routine, entries)),
     replace(entryId: string, replacement: Workout["entries"][number]) {
       update((current) => replaceEntry(current, entryId, replacement));
       if (target?.entryId === entryId) chosenSet.set({ entryId: replacement.id, index: 0 });

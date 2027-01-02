@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Page } from "@/components/Page";
-import { RoutinePicker } from "@/components/week/AddRoutine";
+import { DayRoutinePicker } from "@/components/week/AddRoutine";
 import { GoalQuestion } from "@/components/week/Goals";
 import { OpenSessions } from "@/components/week/CatchUp";
 import { BUILD_PATH, ROUTINES_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
@@ -179,7 +179,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         onMove={move}
         onAdd={askRoutine}
       />
-      <RoutinePicker
+      <DayRoutinePicker
         open={picker.open && day !== null}
         day={day ?? 0}
         days={days}

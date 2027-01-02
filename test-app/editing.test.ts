@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSet, dropPlanned, lastLogged, logSet, moveEntry, moveItem, nextTarget, removeEntry, removeSet, replaceEntry, restore, shiftTarget, skipEntry, unlogSet, whatIsAt } from "@/lib/editing";
+import { addRoutine, addSet, dropPlanned, lastLogged, logSet, moveEntry, moveItem, nextTarget, removeEntry, removeSet, replaceEntry, restore, shiftTarget, skipEntry, unlogSet, whatIsAt } from "@/lib/editing";
 import { EMPTY_SET } from "@/lib/training";
 import type { Workout, WorkoutSet } from "@shared/schemas";
 
@@ -163,4 +163,20 @@ describe("what comes next", () => {
     expect(nextTarget(workout([open], [done], [done]), at(2, 0))).toEqual(at(0, 0));
   });
   it("is nothing once everything is done", () => expect(nextTarget(workout([done]), at(0, 0))).toBeNull());
+});
+
+describe("adding a routine", () => {
+  const push = { id: "push", name: "Push" };
+  const planned = [0, 1, 2].map((i) => ({ id: `p${i}`, exerciseId: `x${i}`, sets: [set(50, 8)] }));
+
+  it("makes an empty workout that routine, with every exercise in it", () => {
+    expect(addRoutine(workout(), push, planned)).toMatchObject({ routineId: "push", name: "Push", entries: planned });
+  });
+
+  it("adds only what is missing later on, also after a double tap, and the workout stays what it was", () => {
+    const before = workout([set(60, 8, 5)]);
+    const after = addRoutine(before, push, planned);
+    expect(after).toEqual({ ...before, entries: [...before.entries, planned[1], planned[2]] });
+    expect(addRoutine(after, push, planned.map((entry) => ({ ...entry, id: `${entry.id}-again` })))).toEqual(after);
+  });
 });

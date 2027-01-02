@@ -71,6 +71,16 @@ export function addSet(workout: Workout, entryId: string, like?: WorkoutSet): Wo
 
 export const addEntries = (workout: Workout, added: WorkoutEntry[]): Workout => ({ ...workout, entries: [...workout.entries, ...added].slice(0, MAX_ENTRIES) });
 
+/**
+ * Puts the exercises of a routine in. With nothing in the workout yet it becomes a workout of that routine, so the week
+ * ticks it off. Otherwise it stays what it is, and exercises that are there already are not added again.
+ */
+export function addRoutine(workout: Workout, { id, name }: { id: string; name: string }, entries: WorkoutEntry[]): Workout {
+  if (!workout.entries.length) return { ...workout, routineId: id, name, entries: entries.slice(0, MAX_ENTRIES) };
+  const present = new Set(workout.entries.map((entry) => entry.exerciseId));
+  return addEntries(workout, entries.filter((entry) => !present.has(entry.exerciseId)));
+}
+
 /** Everything needed to put back something that was removed. */
 export interface Removed {
   entry: WorkoutEntry;

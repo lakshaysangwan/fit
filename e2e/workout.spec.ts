@@ -519,3 +519,34 @@ test("removed things can be brought back from the history", async ({ page }) => 
   await button(page, "Undo").click();
   await expect(page.getByText("Legs").first()).toBeVisible();
 });
+
+test("a routine added to an empty workout makes it that routine, and later only adds what is missing", async ({ page }) => {
+  const days = Array.from({ length: 7 }, () => ["legs"]);
+  await member(page, [
+    routineRecord("legs", "Legs", [[SQUAT, 2]]),
+    routineRecord("mix", "Mix", [[SQUAT, 1], [PLANK, 1]], 1),
+    { id: "plan", kind: "plan", deleted: false, updatedAt: 1, data: { days } },
+    pastWorkout("old", 9, "Other", [[SQUAT, [lift(80, 5)]]]),
+  ]);
+  await page.goto("/");
+  await button(page, "Start an empty workout").click();
+  await expect(button(page, "Add exercise")).toBeVisible();
+  await button(page, "Add routine").click();
+  const picker = page.getByRole("dialog", { name: "Add routine" });
+  await picker.getByRole("button", { name: /^Legs/ }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Legs" })).toBeVisible();
+  await expect(weight(page)).toHaveValue("80");
+
+  await button(page, "Add routine").click();
+  await picker.getByRole("button", { name: /^Mix/ }).click();
+  await expect(page.getByText("Mix added. Barbell Squat was already here.")).toBeVisible();
+  await expect(button(page, "Options for Plank")).toHaveCount(1);
+  await expect(button(page, "Options for Barbell Squat")).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: "Legs" })).toBeVisible();
+
+  await log(page, "set 1");
+  await finish(page);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Done for today" })).toBeVisible();
+});
