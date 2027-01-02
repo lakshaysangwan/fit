@@ -7,8 +7,8 @@ android {
         applicationId 'dev.lakshaysangwan.fit'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName '2.4.0'
+        versionCode 9
+        versionName '2.4.1'
     }
     buildTypes {
         debug {
