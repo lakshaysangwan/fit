@@ -69,7 +69,7 @@ export async function guestSummary(account: FitDb): Promise<GuestSummary> {
     const [guestRows, accountRows] = await Promise.all([guest.records.toArray(), account.records.toArray()]);
     const isAdded = await account.hasGuestBatch(readGuest()?.batch ?? 0);
     return {
-      contents: inWords(guestRows.filter(isLive)) || "data",
+      contents: inWords(guestRows.filter(isLive)),
       isAccountEmpty: !accountRows.some(isLive),
       isNothingNew: isAdded || guestAdditions(guestRows, accountRows, 0).length === 0,
     };

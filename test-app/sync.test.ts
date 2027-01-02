@@ -22,7 +22,7 @@ class FakeServer {
   api = (async (method: string, path: string, body?: { records: SyncRecord[] }) => {
     if (this.offline) throw new OfflineError();
     if (this.signedOut) throw new ApiError(401, "unauthenticated", "Sign in");
-    if (method === "GET") return this.pull(Number(path.split("=")[1]));
+    if (method === "GET") return this.pull(Number(new URL(path, "https://fit.test").searchParams.get("since")));
     return this.push(body!.records);
   }) as typeof api;
 
@@ -62,6 +62,21 @@ const save = (db: FitDb, id: string, name: string) => db.change("workout", id, (
 const names = async (db: FitDb) => (await db.live("workout")).map((w) => w.name).sort();
 
 describe("sync", () => {
+  it("sends the database's owner on every push and pull", async () => {
+    await save(phone, "a", "Push");
+    const requests: [string, string][] = [];
+    expect(await syncOnce(phone, (method, path, body) => {
+      requests.push([method, path]);
+      return server.api(method, path, body);
+    })).toBe("synced");
+    expect(requests.map(([method]) => method)).toEqual(["POST", "GET"]);
+    for (const [, path] of requests) {
+      expect(new URL(path, "https://fit.test").searchParams.get("userId")).toBe(phone.userId);
+    }
+    expect(await syncOnce(phone, async () => {
+      throw new ApiError(409, "account_changed", "Wrong account");
+    })).toBe("account_changed");
+  });
   it("keeps workouts logged offline and sends them once back online", async () => {
     server.offline = true;
     await save(phone, "a", "Push");

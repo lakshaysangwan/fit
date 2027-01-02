@@ -3,6 +3,16 @@ import { SUPPORT_EMAIL } from "../shared/app.ts";
 import { member, settled } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
+test("public pages and app settings link to the source repository", async ({ page }) => {
+  for (const path of ["/", "/privacy", "/delete-account"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "Source on GitHub" })).toHaveAttribute("href", "https://github.com/lakshaysangwan/fit");
+  }
+  await member(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("link", { name: "Source on GitHub" })).toHaveAttribute("href", "https://github.com/lakshaysangwan/fit");
+});
+
 const WELCOME = "The workout log that remembers your last set";
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 

@@ -22,7 +22,7 @@ export class FitDb extends Dexie {
   records!: Table<LocalRecord, string>;
   private meta!: Table<{ key: string; value: number }, string>;
 
-  constructor(userId: string) {
+  constructor(readonly userId: string) {
     super(`fit-${userId}`);
     this.version(1).stores({ records: "id, kind, dirty", meta: "key" });
     // Runs only on devices that were in use before the flag existed. What they hold came from a download.

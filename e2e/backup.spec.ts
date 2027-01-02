@@ -112,8 +112,10 @@ test.describe("guests", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
       await settings(page);
       await expect(page.getByText("2 workouts and 1 routine, not in your account. Adding them replaces nothing.")).toBeVisible();
-      if (answer === "Add") await button(page, "Add guest workouts to my account").click();
-      else {
+      if (answer === "Add") {
+        await button(page, "Add guest workouts to my account").click();
+        await button(page, "Add to my account").click();
+      } else {
         await button(page, "Delete guest workouts").click();
         await button(page, "Delete them").click();
       }

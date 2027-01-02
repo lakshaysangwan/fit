@@ -18,6 +18,22 @@ async function signIn(page: Page, email: string, password: string): Promise<void
   await button(page, "Sign in").click();
 }
 
+test("other tabs reload on sign-out and sign-in", async ({ page, context }) => {
+  const first = await member(page);
+  await page.goto("/settings");
+  await expect(page.getByText(first, { exact: true })).toBeVisible();
+  const secondTab = await context.newPage();
+  await secondTab.goto("/settings");
+  await expect(secondTab.getByText(first, { exact: true })).toBeVisible();
+  await button(page, "Sign out").click();
+  await expect(heading(secondTab, "Sign in")).toBeVisible();
+  const second = await member(page);
+  await signIn(page, second, PASSWORD);
+  await expect(heading(secondTab, "Today")).toBeVisible();
+  await secondTab.goto("/settings");
+  await expect(secondTab.getByText(second, { exact: true })).toBeVisible();
+});
+
 test("sign up, open the link elsewhere, and the app lets you in by itself", async ({ page, context }) => {
   const email = newEmail();
   await page.goto("/");

@@ -13,6 +13,7 @@ export interface Native {
   version(): Promise<string>;
   /** Opens the phone's own sheet for saving or sending a file. */
   shareFile(name: string, text: string): Promise<void>;
+  clearCachedExports(): Promise<void>;
   /** Calls `open` for each link to the website that opens the app. `isFirst` is the one the app was started with. */
   onLink(open: (page: string, isFirst: boolean) => void): void;
   /** When the rest in progress ends, or null without one. */

@@ -46,7 +46,7 @@ function Waiting({ unconfirmed }: { unconfirmed: Unconfirmed }) {
         )
       }
     >
-      {resend.isSent && <Alert severity="success">If this address still needs confirming, a new link is on its way. Only the newest link works. We send at most 3 an hour.</Alert>}
+      {resend.isSent && <Alert severity="success">If this address still needs confirming, a new link is on its way. Use the link for the password you chose. We send at most 3 an hour.</Alert>}
       {resend.problem && <Alert severity="error">{resend.problem}</Alert>}
       {isResendMain && resendButton}
       {password ? <Confirmed email={email} password={password} isMain={isJustSent} /> : <SignInForm />}
@@ -73,7 +73,7 @@ function useResend(unconfirmed: Unconfirmed) {
     setBusy(true);
     setProblem(undefined);
     try {
-      await api("POST", "/auth/verify/resend", { email: unconfirmed.email });
+      await api("POST", "/auth/verify/resend", { email: unconfirmed.email, password: unconfirmed.password });
       waitForLink({ ...unconfirmed, isJustSent: true });
       setSent(true);
       setTooSoon(true);
@@ -134,7 +134,6 @@ function Confirmed({ email, password, isMain }: { email: string; password: strin
   );
 }
 
-/** Happens when someone signed up with this address again before it was confirmed: the latest password counts. */
 function WrongPassword({ email }: { email: string }) {
   return (
     <>

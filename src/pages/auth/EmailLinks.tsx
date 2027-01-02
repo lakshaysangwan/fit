@@ -140,7 +140,7 @@ export function Reset() {
     }
     markUsed();
     // The server has just ended every session, this one included.
-    signedOut();
+    void signedOut()?.catch(() => undefined);
   });
   if (isUsed) {
     return (

@@ -49,7 +49,7 @@ const StoreContext = createContext<Store | null>(null);
 
 /** Syncs soon after a change, when the connection or the app comes back, and every minute while changes wait. */
 function useSync(db: FitDb, isLocal: boolean) {
-  const { signedOut } = useSession();
+  const { sessionEnded } = useSession();
   const [status, setStatus] = useState<SyncStatus>(isLocal ? "local" : "syncing");
   const running = useRef(false);
   const again = useRef(false);
@@ -67,11 +67,11 @@ function useSync(db: FitDb, isLocal: boolean) {
     do {
       again.current = false;
       result = await syncOnce(db, api);
-    } while (again.current);
+    } while (again.current && result !== "signed_out" && result !== "account_changed");
     running.current = false;
-    if (result === "signed_out") signedOut(true);
+    if (result === "signed_out" || result === "account_changed") sessionEnded(db.userId, result === "account_changed");
     else setStatus(result);
-  }, [db, isLocal, signedOut]);
+  }, [db, isLocal, sessionEnded]);
 
   const soon = useCallback(
     (delay = SYNC_DELAY_MS) => {

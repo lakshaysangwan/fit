@@ -1,21 +1,21 @@
-import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { Hono, type Context } from "hono";
-import { deleteAccountSchema, emailSchema, loginSchema, resetSchema, signupSchema, verifySchema } from "@shared/schemas";
+import { deleteAccountSchema, emailSchema, loginSchema, resendSchema, resetSchema, signupSchema, verifySchema } from "@shared/schemas";
 import { getDb, type Db } from "../db";
 import { emailTokens, sessions, users } from "../db/schema";
 import { emails, requireEmailSetup, sendLater, sendsEmail } from "../lib/email";
 import { sha256Hex } from "../lib/crypto";
-import { limitByEmail, limitByIp, tooMany } from "../lib/guards";
+import { limitByEmail, limitByIp, requestNetwork, tooMany } from "../lib/guards";
 import { apiError, readJson } from "../lib/http";
-import { deleteOldCounters, forgive, isSpent, spend, type LimitName } from "../lib/limits";
+import { deleteOldCounters, forgivePasswords, isSpent, spendIf } from "../lib/limits";
 import { hashPassword, verifyNothing, verifyPassword } from "../lib/password";
 import { createSession, endSession, publicUser, requireUser } from "../lib/session";
-import { issueToken, redeemToken } from "../lib/tokens";
+import { confirmEmail, emailBudget, issueToken, networkBudget, redeemResetToken, TOKEN_TTL_MS, type TokenPurpose } from "../lib/tokens";
 import type { AppEnv } from "../types";
 
 const BAD_LOGIN = "Email or password is incorrect";
 const EMAIL_TAKEN = "You already have an account with this email. Sign in instead.";
-const TOO_MANY_PASSWORDS = "Too many wrong passwords for this address. Wait an hour, or choose Forgot password to set a new one.";
+const TOO_MANY_PASSWORDS = "Too many wrong passwords for this address on this network. Wait an hour, or choose Forgot password to set a new one.";
 /** One answer for unknown, used and expired links alike. */
 const BAD_LINK = "This link has expired or was already used.";
 /** Unconfirmed accounts hold no training data, so they are cleared out after a week. */
@@ -23,25 +23,31 @@ const UNVERIFIED_TTL_MS = 7 * 86_400_000;
 const HOUR_SECONDS = 3_600;
 
 /** For resends and resets this is checked before looking for the account, so the answer is the same whether or not there is one. */
-async function requireBudget(env: Env, budget: LimitName): Promise<void> {
-  if (!sendsEmail(env) || !(await isSpent(getDb(env), budget))) return;
-  console.warn(JSON.stringify({ event: "daily_limit_reached", budget }));
-  throw apiError(503, "We have sent all the emails we can for today. Try again tomorrow.");
+async function requireBudget(c: Context<AppEnv>, purpose: TokenPurpose): Promise<void> {
+  if (!sendsEmail(c.env)) return;
+  const db = getDb(c.env);
+  const budget = emailBudget(purpose);
+  if (await isSpent(db, budget)) {
+    console.warn(JSON.stringify({ event: "daily_limit_reached", budget }));
+    throw apiError(503, "We have sent all the emails we can for today. Try again tomorrow.");
+  }
+  if (await isSpent(db, networkBudget(purpose), requestNetwork(c))) {
+    throw tooMany("This network has reached its daily email limit. Try again tomorrow.", 24 * HOUR_SECONDS);
+  }
 }
 
-/** Counts an email against what this account and the whole app may get today. False means: do not send it. */
-async function mayEmail(env: Env, userId: string, budget: LimitName): Promise<boolean> {
-  if (!sendsEmail(env)) return true;
-  const db = getDb(env);
-  return (await spend(db, "emailsPerAccount", userId)) && (await spend(db, budget));
-}
+const emailNetwork = (c: Context<AppEnv>) => sendsEmail(c.env) ? requestNetwork(c) : null;
 
 /** Clears expired rows when someone signs up, which saves having a scheduled job. Each delete uses an index. */
 async function deleteExpired(db: Db): Promise<void> {
   const now = Date.now();
   await db.batch([
     db.delete(sessions).where(lt(sessions.expiresAt, now)),
-    db.delete(emailTokens).where(lt(emailTokens.expiresAt, now - 3_600_000)),
+    // Email-only resends in installed apps need the original password binding while the account is pending.
+    db.delete(emailTokens).where(or(
+      and(eq(emailTokens.purpose, "reset"), lt(emailTokens.expiresAt, now - 3_600_000)),
+      and(eq(emailTokens.purpose, "verify"), lt(emailTokens.expiresAt, now - UNVERIFIED_TTL_MS + TOKEN_TTL_MS.verify)),
+    )),
     db.delete(users).where(and(isNull(users.emailVerifiedAt), lt(users.createdAt, now - UNVERIFIED_TTL_MS))),
     deleteOldCounters(db),
   ]);
@@ -56,22 +62,18 @@ async function isConfirmed(db: Db, email: string): Promise<boolean> {
   return owner !== undefined;
 }
 
-/**
- * Creates the account, or for one that was never confirmed replaces its password. Undefined when the address is in use,
- * also when it was confirmed only a moment ago: that account stays as it is.
- */
+/** Creates an unconfirmed account or renews its lifetime. Confirmation decides which password to keep. */
 async function claimEmail(db: Db, email: string, passwordHash: string): Promise<string | undefined> {
   const [claimed] = await db
     .insert(users)
     .values({ id: crypto.randomUUID(), email, passwordHash })
-    .onConflictDoUpdate({ target: users.email, set: { passwordHash }, setWhere: isNull(users.emailVerifiedAt) })
+    .onConflictDoUpdate({ target: users.email, set: { createdAt: Date.now() }, setWhere: isNull(users.emailVerifiedAt) })
     .returning({ id: users.id });
   return claimed?.id;
 }
 
-async function sendVerifyLink(c: Context<AppEnv>, db: Db, { id, email }: { id: string; email: string }): Promise<void> {
-  if (!(await mayEmail(c.env, id, "signupEmails"))) return;
-  const token = await issueToken(db, id, "verify");
+async function sendVerifyLink(c: Context<AppEnv>, db: Db, id: string, email: string, passwordHash: string): Promise<void> {
+  const token = await issueToken(db, id, "verify", emailNetwork(c), passwordHash);
   if (token) sendLater(c, email, emails.verify(c.env.APP_ORIGIN, token));
 }
 
@@ -91,10 +93,11 @@ export const authRoutes = new Hono<AppEnv>()
     await limitByEmail(c, "signup", email);
     const db = getDb(c.env);
     if (await isConfirmed(db, email)) throw apiError(409, EMAIL_TAKEN);
-    await requireBudget(c.env, "signupEmails");
-    const id = await claimEmail(db, email, await hashPassword(password));
+    await requireBudget(c, "verify");
+    const passwordHash = await hashPassword(password);
+    const id = await claimEmail(db, email, passwordHash);
     if (!id) throw apiError(409, EMAIL_TAKEN);
-    await sendVerifyLink(c, db, { id, email });
+    await sendVerifyLink(c, db, id, email, passwordHash);
     c.executionCtx.waitUntil(deleteExpired(db));
     return c.json({ ok: true }, 202);
   })
@@ -103,26 +106,31 @@ export const authRoutes = new Hono<AppEnv>()
     await limitByIp(c, "verify");
     const { token } = await readJson(c, verifySchema);
     const db = getDb(c.env);
-    const userId = await redeemToken(db, token, "verify");
-    if (!userId) throw apiError(400, BAD_LINK);
-    // No session here: whoever opens the link still has to know the password.
-    await db.update(users).set({ emailVerifiedAt: Date.now() }).where(eq(users.id, userId));
+    if (!(await confirmEmail(db, token))) throw apiError(400, BAD_LINK);
+    // The confirmed password is still required to sign in.
     return c.json({ ok: true });
   })
 
   .post("/verify/resend", async (c) => {
     requireEmailSetup(c);
     await limitByIp(c, "resend");
-    const { email } = await readJson(c, emailSchema);
+    const { email, password } = await readJson(c, resendSchema);
     await limitByEmail(c, "resend", email);
     const db = getDb(c.env);
-    await requireBudget(c.env, "signupEmails");
+    await requireBudget(c, "verify");
     const user = await db
       .select({ id: users.id })
       .from(users)
       .where(and(eq(users.email, email), isNull(users.emailVerifiedAt)))
       .get();
-    if (user) await sendVerifyLink(c, db, { id: user.id, email });
+    if (user) {
+      // Installed apps send only the email. Reuse the latest issued sign-up's password in that case.
+      const latest = await db.select({ passwordHash: emailTokens.passwordHash }).from(emailTokens)
+        .where(and(eq(emailTokens.userId, user.id), eq(emailTokens.purpose, "verify"), isNotNull(emailTokens.passwordHash)))
+        .orderBy(desc(emailTokens.createdAt), desc(emailTokens.id)).get();
+      const passwordHash = password ? await hashPassword(password) : latest?.passwordHash;
+      if (passwordHash) await sendVerifyLink(c, db, user.id, email, passwordHash);
+    }
     return c.json({ ok: true }, 202);
   })
 
@@ -131,12 +139,12 @@ export const authRoutes = new Hono<AppEnv>()
     const { email, password } = await readJson(c, loginSchema);
     await limitByEmail(c, "login", email);
     const db = getDb(c.env);
-    const address = await sha256Hex(email);
+    const address = `${await sha256Hex(email)}:${requestNetwork(c)}`;
     if (await isSpent(db, "wrongPasswords", address)) throw tooMany(TOO_MANY_PASSWORDS, HOUR_SECONDS);
     const user = await db.select().from(users).where(eq(users.email, email)).get();
     const isRight = user ? await verifyPassword(password, user.passwordHash) : await verifyNothing(password);
     if (!user || !isRight) {
-      await spend(db, "wrongPasswords", address);
+      await spendIf(db, "wrongPasswords", address);
       throw apiError(401, BAD_LOGIN);
     }
     if (user.emailVerifiedAt === null) {
@@ -157,13 +165,13 @@ export const authRoutes = new Hono<AppEnv>()
     const { email } = await readJson(c, emailSchema);
     await limitByEmail(c, "forgot", email);
     const db = getDb(c.env);
-    await requireBudget(c.env, "resetEmails");
+    await requireBudget(c, "reset");
     const user = await db
       .select({ id: users.id })
       .from(users)
       .where(and(eq(users.email, email), isNotNull(users.emailVerifiedAt)))
       .get();
-    const token = user && (await mayEmail(c.env, user.id, "resetEmails")) && (await issueToken(db, user.id, "reset"));
+    const token = user && (await issueToken(db, user.id, "reset", emailNetwork(c)));
     if (token) sendLater(c, email, emails.reset(c.env.APP_ORIGIN, token));
     return c.json({ ok: true }, 202);
   })
@@ -174,14 +182,14 @@ export const authRoutes = new Hono<AppEnv>()
     const { token, password } = await readJson(c, resetSchema);
     const db = getDb(c.env);
     const passwordHash = await hashPassword(password);
-    const userId = await redeemToken(db, token, "reset");
+    const userId = await redeemResetToken(db, token);
     if (!userId) throw apiError(400, BAD_LINK);
     const [[user]] = await db.batch([
       db.update(users).set({ passwordHash }).where(eq(users.id, userId)).returning({ email: users.email }),
       db.delete(sessions).where(eq(sessions.userId, userId)),
     ]);
     // Someone else's guesses must not keep the owner out of the account they have just proved to be theirs.
-    if (user) await forgive(db, "wrongPasswords", await sha256Hex(user.email));
+    if (user) await forgivePasswords(db, await sha256Hex(user.email));
     return c.json({ ok: true });
   })
 

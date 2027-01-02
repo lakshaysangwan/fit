@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { APP_NAME, OWNER_NAME, POLICY_DATE, REPLY_DAYS, SITE_ORIGIN, SUPPORT_EMAIL } from "../shared/app.ts";
+import { APP_NAME, OWNER_NAME, POLICY_DATE, REPLY_DAYS, SITE_ORIGIN, SOURCE_URL, SUPPORT_EMAIL } from "../shared/app.ts";
 import { PUBLIC_PAGES } from "../shared/pages.ts";
 import { fromRoot } from "./root.ts";
 
@@ -13,7 +13,8 @@ const WORDS: Record<string, string> = {
   EMAIL: SUPPORT_EMAIL,
   DAYS: String(REPLY_DAYS),
   DATE: POLICY_DATE,
-  APK: "https://github.com/lakshaysangwan/fit/releases/latest/download/Fit.apk",
+  SOURCE: SOURCE_URL,
+  APK: `${SOURCE_URL}/releases/latest/download/Fit.apk`,
 };
 
 /** Puts the shared parts and facts into a public page. A name that means nothing stops the build. */

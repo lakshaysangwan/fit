@@ -10,17 +10,19 @@ import { Row } from "./SettingsRow";
 
 /** For someone signed in on a phone that still has guest workouts they once left out of their account. */
 export function GuestLeftOut() {
-  const { db, sync } = useStore();
+  const { user, db, sync } = useStore();
   const notify = useNotify();
   const confirm = useSheet("delete-left-out");
+  const confirmAdd = useSheet("add-left-out");
   const [isHere, setHere] = useState(() => canBeGuest() && readGuest()?.state === "kept");
   const [summary, setSummary] = useState<GuestSummary>();
   const [isBusy, setBusy] = useState(false);
   useEffect(() => {
     if (isHere) void guestSummary(db).then(setSummary, () => undefined);
   }, [db, isHere]);
-  if (!isHere || !summary) return null;
+  if (!isHere || !summary?.contents) return null;
   const add = async () => {
+    confirmAdd.hide();
     setBusy(true);
     unkeepGuest();
     try {
@@ -50,10 +52,19 @@ export function GuestLeftOut() {
         <Button color="error" variant="outlined" aria-label="Delete guest workouts" onClick={confirm.show}>
           Delete
         </Button>
-        <Button variant="contained" color="tonal" aria-label="Add guest workouts to my account" loading={isBusy} onClick={() => void add()}>
+        <Button variant="contained" color="tonal" aria-label="Add guest workouts to my account" loading={isBusy} onClick={confirmAdd.show}>
           Add
         </Button>
       </Box>
+      <ConfirmDialog
+        open={confirmAdd.open}
+        title="Add your guest workouts?"
+        text={`Add ${summary.contents} from this phone to ${user.email}?`}
+        confirm="Add to my account"
+        cancel="Leave them out"
+        onConfirm={() => void add()}
+        onCancel={confirmAdd.hide}
+      />
       <ConfirmDialog
         open={confirm.open}
         title="Delete the guest workouts?"

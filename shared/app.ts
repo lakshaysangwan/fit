@@ -1,4 +1,5 @@
 export const APP_NAME = "Fit";
+export const SOURCE_URL = "https://github.com/lakshaysangwan/fit";
 
 /** The website, and the address that the screens in the Android app are shown under. */
 export const SITE_ORIGIN = "https://fit.lakshaysangwan.dev";

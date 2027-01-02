@@ -2,74 +2,85 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { guestSummary, keepGuest, moveGuestData, readGuest, type GuestSummary } from "@/lib/guest";
+import { useEffect, useState, type ReactNode } from "react";
+import { forgetGuest, guestSummary, keepGuest, moveGuestData, readGuest, type GuestSummary } from "@/lib/guest";
 import { useStore } from "@/lib/store";
 
-/**
- * Comes before the app when someone signs in after using it as a guest. An empty account simply takes the data over. One
- * that already holds something is asked about first.
- */
+/** Asks before adding guest data to an account. */
 export function GuestTransfer({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
   const { user, db, sync } = useStore();
-  const { now: syncNow } = sync;
   const [isDone, setDone] = useState(() => readGuest()?.state !== "waiting");
   const [question, setQuestion] = useState<GuestSummary>();
   const [hasFailed, setFailed] = useState(false);
+  const [isMoving, setMoving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  const move = useCallback(async () => {
+  const move = async () => {
     setFailed(false);
-    setQuestion(undefined);
+    setMoving(true);
     try {
       await moveGuestData(db);
       setDone(true);
-      syncNow();
+      sync.now();
     } catch {
       setFailed(true);
+    } finally {
+      setMoving(false);
     }
-  }, [db, syncNow]);
+  };
 
   useEffect(() => {
-    if (isDone || question || hasFailed) return;
+    if (readGuest()?.state !== "waiting") return;
     let isStale = false;
     guestSummary(db).then(
       (summary) => {
         if (isStale) return;
-        if (summary.isAccountEmpty || summary.isNothingNew) void move();
-        else setQuestion(summary);
+        if (summary.isNothingNew) {
+          if (summary.contents) keepGuest();
+          else forgetGuest();
+          setDone(true);
+        } else {
+          setQuestion(summary);
+        }
       },
       () => void (isStale || setFailed(true)),
     );
     return () => {
       isStale = true;
     };
-    // Looks once. Later changes to the account must not take the question away.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db]);
+  }, [attempt, db]);
 
   if (isDone) return children;
+  if (!question && !hasFailed) return fallback;
   const leaveOut = () => {
     keepGuest();
     setDone(true);
   };
-  if (!question && !hasFailed) return fallback;
+  const retry = () => {
+    setFailed(false);
+    setAttempt((value) => value + 1);
+  };
+
   return (
     <Box component="main" sx={{ minHeight: "100dvh", display: "grid", alignContent: "center", gap: 2, maxWidth: 480, mx: "auto", p: 3 }}>
-      <Typography variant="h1">{question ? "Add your guest workouts?" : "Your guest workouts are not in your account yet"}</Typography>
-      {question ? (
+      <Typography variant="h1">{question ? "Add your guest workouts?" : "Your guest workouts are still on this phone"}</Typography>
+      {question && (
         <>
           <Typography>
-            This phone has {question.contents} from before you signed in. <strong>{user.email}</strong> already has data of its own.
+            This phone has {question.contents} from before you signed in. Add them to <strong>{user.email}</strong>?
           </Typography>
-          <Typography sx={{ color: "text.secondary" }}>Nothing in your account is replaced. It keeps its own settings, and its own weekly plan if it has one.</Typography>
+          {!question.isAccountEmpty && <Typography sx={{ color: "text.secondary" }}>Your existing workouts, settings and weekly plan stay in your account.</Typography>}
         </>
-      ) : (
-        <Alert severity="error">Something went wrong. They are still safe on this phone.</Alert>
       )}
-      <Button size="large" variant="contained" onClick={() => void move()}>
-        {question ? "Add to my account" : "Try again"}
-      </Button>
-      <Button onClick={leaveOut}>Leave them out</Button>
+      {hasFailed && <Alert severity="error">Something went wrong. Your guest data is still on this phone.</Alert>}
+      {question ? (
+        <Button size="large" variant="contained" loading={isMoving} onClick={() => void move()}>
+          Add to my account
+        </Button>
+      ) : (
+        <Button size="large" variant="contained" onClick={retry}>Try again</Button>
+      )}
+      <Button disabled={isMoving} onClick={leaveOut}>Leave them out</Button>
       <Typography variant="body2" sx={{ color: "text.secondary" }}>
         If you leave them out, they stay on this phone. You can add or delete them later in Settings.
       </Typography>

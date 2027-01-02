@@ -15,6 +15,8 @@ export const users = sqliteTable(
     createdAt: integer("created_at").notNull().default(now),
     /** The highest `records.rev` handed out to this user; devices sync from it. */
     rev: integer("rev").notNull().default(0),
+    recordCount: integer("record_count").notNull().default(0),
+    recordBytes: integer("record_bytes").notNull().default(0),
   },
   (t) => [uniqueIndex("idx_users_email").on(t.email)],
 );
@@ -46,6 +48,7 @@ export const emailTokens = sqliteTable(
     expiresAt: integer("expires_at").notNull(),
     usedAt: integer("used_at"),
     createdAt: integer("created_at").notNull().default(now),
+    passwordHash: text("password_hash"),
   },
   (t) => [
     index("idx_email_tokens_user_id_purpose_created_at").on(t.userId, t.purpose, t.createdAt),

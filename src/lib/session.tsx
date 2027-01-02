@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@shared/schemas";
 import { api } from "./api";
+import { native } from "@/lib/native";
 import { canBeGuest, GUEST, guestSignedIn, readGuest, startGuest } from "./guest";
 
 /** Remembered so the app opens straight away, and offline. The server still checks the cookie on every request. */
@@ -28,6 +29,10 @@ function readStored<T>(storage: Storage, key: string, mustHave: keyof T): T | nu
   }
 }
 
+function storedMemberId(): string | undefined {
+  return readStored<User>(localStorage, USER_KEY, "id")?.id;
+}
+
 /** Who used the app last. Somebody whose session ended is not remembered here, and never turns into a guest. */
 function rememberedUser(): User | undefined {
   const member = readStored<User>(localStorage, USER_KEY, "id");
@@ -46,7 +51,8 @@ interface SessionValue {
   /** Opens the app without an account. Everything stays on this device. */
   continueAsGuest(): void;
   /** `true` means the server ended the session. */
-  signedOut(reason?: SignOutReason | true): void;
+  signedOut(reason?: SignOutReason | true): Promise<void> | undefined;
+  sessionEnded(expectedId: string, accountChanged: boolean): void;
   waitForLink(unconfirmed: Unconfirmed): void;
 }
 
@@ -74,10 +80,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(GUEST);
   }, []);
   const signedOut = useCallback((reason?: SignOutReason | true) => {
+    const hadMember = storedMemberId() !== undefined;
     localStorage.removeItem(USER_KEY);
     setSignOutReason(reason === true ? "expired" : (reason ?? null));
     setUser(null);
+    return hadMember ? native?.clearCachedExports() : undefined;
   }, []);
+  const sessionEnded = useCallback((expectedId: string, accountChanged: boolean) => {
+    if (storedMemberId() !== expectedId) {
+      window.location.reload();
+    } else if (accountChanged) {
+      localStorage.removeItem(USER_KEY);
+      window.location.reload();
+    } else {
+      void signedOut(true)?.catch(() => undefined);
+    }
+  }, [signedOut]);
+
+  useEffect(() => {
+    const expectedId = user?.id === GUEST.id ? undefined : user?.id;
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage && (event.key === USER_KEY || event.key === null) && storedMemberId() !== expectedId) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [user?.id]);
+
   const waitForLink = useCallback(({ email, isJustSent, password }: Unconfirmed) => {
     sessionStorage.setItem(UNCONFIRMED_KEY, JSON.stringify({ email, isJustSent }));
     setUnconfirmed({ email, isJustSent, password });
@@ -93,7 +123,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       () => {
         if (isStale) return;
         setNewcomer(true);
-        signedOut();
+        void signedOut()?.catch(() => undefined);
       },
     );
     return () => {
@@ -102,8 +132,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [user, signedIn, signedOut]);
 
   const value = useMemo(
-    () => ({ user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink }),
-    [user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink],
+    () => ({ user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, sessionEnded, waitForLink }),
+    [user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, sessionEnded, waitForLink],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

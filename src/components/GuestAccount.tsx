@@ -2,6 +2,7 @@ import Button from "@mui/material/Button";
 import { Link } from "react-router";
 import { forgetGuest } from "@/lib/guest";
 import { useSheet } from "@/lib/hooks";
+import { native } from "@/lib/native";
 import { useNotify } from "@/lib/notify";
 import { useSession } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -21,6 +22,7 @@ export function GuestAccount() {
       await db.delete();
       forgetGuest();
       signedOut();
+      await native?.clearCachedExports();
     } catch {
       confirm.hide();
       notify("Could not delete the data. Try again.");

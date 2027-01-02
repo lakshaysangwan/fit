@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db";
 import { counters } from "../db/schema";
 
@@ -18,7 +18,9 @@ const LIMITS = {
   resetEmails: { max: 10, windowMs: DAY_MS },
   /** Stops someone from filling another person's inbox. */
   emailsPerAccount: { max: 6, windowMs: DAY_MS },
-  /** Counted for the address that was typed, whether or not it has an account, so the limit gives nothing away. */
+  signupEmailsPerNetwork: { max: 5, windowMs: DAY_MS },
+  resetEmailsPerNetwork: { max: 3, windowMs: DAY_MS },
+  /** Counted for the address and the network, even when the account does not exist. */
   wrongPasswords: { max: 20, windowMs: HOUR_MS },
 } as const;
 export type LimitName = keyof typeof LIMITS;
@@ -26,14 +28,13 @@ export type LimitName = keyof typeof LIMITS;
 const WHOLE_APP = "all";
 const keyOf = (name: LimitName, who: string) => `${name}:${who}`;
 
-/** Counts one use. False when none is left. One statement decides, so two requests cannot both take the last one. */
-export async function spend(db: Db, name: LimitName, who = WHOLE_APP): Promise<boolean> {
+/** Builds a counter update that can also be included in an atomic batch. */
+export function spendIf(db: Db, name: LimitName, who = WHOLE_APP, when = sql`true`, now = Date.now()) {
   const { max, windowMs } = LIMITS[name];
-  const now = Date.now();
   const isOver = sql`${counters.resetsAt} <= ${now}`;
-  const rows = await db
+  return db
     .insert(counters)
-    .values({ key: keyOf(name, who), used: 1, resetsAt: now + windowMs })
+    .select(sql`SELECT ${keyOf(name, who)}, 1, ${now + windowMs} WHERE ${when}`)
     .onConflictDoUpdate({
       target: counters.key,
       set: {
@@ -43,18 +44,22 @@ export async function spend(db: Db, name: LimitName, who = WHOLE_APP): Promise<b
       setWhere: sql`${isOver} OR ${counters.used} < ${max}`,
     })
     .returning({ used: counters.used });
-  return rows.length > 0;
 }
 
-/** Whether nothing is left, without using any. */
+export function spent(db: Db, name: LimitName, who = WHOLE_APP, now = Date.now()): SQL {
+  const entry = db.select({ used: counters.used }).from(counters)
+    .where(and(eq(counters.key, keyOf(name, who)), gt(counters.resetsAt, now), gte(counters.used, LIMITS[name].max)));
+  return sql`exists ${entry}`;
+}
+
 export async function isSpent(db: Db, name: LimitName, who = WHOLE_APP): Promise<boolean> {
-  const row = await db
-    .select({ used: counters.used })
-    .from(counters)
-    .where(and(eq(counters.key, keyOf(name, who)), gt(counters.resetsAt, Date.now()), gte(counters.used, LIMITS[name].max)))
-    .get();
-  return row !== undefined;
+  const row = await db.get<{ spent: number }>(sql`SELECT ${spent(db, name, who)} AS spent`);
+  return row?.spent === 1;
 }
 
-export const forgive = (db: Db, name: LimitName, who: string) => db.delete(counters).where(eq(counters.key, keyOf(name, who)));
+/** The prefix is a hexadecimal email hash. Reset clears the account's failures across networks. */
+export function forgivePasswords(db: Db, addressHash: string) {
+  const prefix = keyOf("wrongPasswords", addressHash);
+  return db.delete(counters).where(and(gte(counters.key, prefix + ":"), lt(counters.key, prefix + ";")));
+}
 export const deleteOldCounters = (db: Db) => db.delete(counters).where(lt(counters.resetsAt, Date.now()));

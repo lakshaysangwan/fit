@@ -19,6 +19,46 @@ describe("sync", () => {
     expect((await api("POST", "/sync", { body: { records: [record("a", 1)] } })).status).toBe(401);
   });
 
+  it("checks the expected account for pulls and pushes and accepts older clients", async () => {
+    const { id } = (await api("GET", "/auth/me", { cookie })).body.user;
+    const other = await member();
+    const path = `/sync?userId=${id}`;
+    const wrong = await api("GET", path, { cookie: other.cookie });
+    expect([wrong.status, wrong.body.code]).toEqual([409, "account_changed"]);
+    expect((await api("POST", path, { cookie: other.cookie, body: { records: [record("mine", 1)] } })).status).toBe(409);
+    expect((await pull(0, other.cookie)).records).toEqual([]);
+    expect((await api("POST", path, { cookie, body: { records: [record("mine", 1)] } })).status).toBe(200);
+    expect((await api("GET", path, { cookie })).body.records).toHaveLength(1);
+    expect((await push([record("legacy", 1)])).status).toBe(200);
+    expect((await pull()).records).toHaveLength(2);
+  });
+
+  it("enforces the record cap atomically and keeps existing records editable", async () => {
+    const { id } = (await api("GET", "/auth/me", { cookie })).body.user;
+    await push([record("existing", 1)]);
+    await env.DB.prepare("UPDATE users SET record_count = 24999 WHERE id = ?").bind(id).run();
+    const before = await pull();
+    const denied = await push([record("first", 2), record("second", 2)]);
+    expect([denied.status, denied.body.code]).toEqual([413, "storage_limit"]);
+    expect(await pull()).toEqual(before);
+    expect((await push([record("first", 2)])).status).toBe(200);
+    expect((await push([record("first", 3, workout({ name: "edited" }))])).status).toBe(200);
+    expect((await push([record("second", 3)])).status).toBe(413);
+    const other = await member();
+    expect((await push([record("second", 3)], other.cookie)).status).toBe(200);
+  });
+
+  it("counts UTF-8 bytes and lets deletions free space even on a full account", async () => {
+    const { id } = (await api("GET", "/auth/me", { cookie })).body.user;
+    await push([record("existing", 1, workout({ name: "abcd" }))]);
+    await env.DB.prepare("UPDATE users SET record_bytes = 16777215 WHERE id = ?").bind(id).run();
+    expect((await push([record("existing", 2, workout({ name: "éééé" }))])).status).toBe(413);
+    expect((await push([record("existing", 2, workout({ name: "abcde" }))])).status).toBe(200);
+    expect((await push([{ ...record("existing", 3), deleted: true, data: null }])).status).toBe(200);
+    expect((await pull()).records[0].deleted).toBe(true);
+    expect(await env.DB.prepare("SELECT record_count FROM users WHERE id = ?").bind(id).first("record_count")).toBe(1);
+  });
+
   it("gives back exactly what was saved", async () => {
     const data = workout({
       name: "Push 💪 \"heavy\"",

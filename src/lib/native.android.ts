@@ -1,9 +1,9 @@
 import { App } from "@capacitor/app";
 import { CapacitorHttp, registerPlugin, type HttpOptions, type PluginListenerHandle } from "@capacitor/core";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
+import { cacheExport, clearCachedExports } from "./cachedExports";
 import { pageToOpen } from "./links";
 import type { Answer, Native as NativeApi } from "./native";
 import { createRestAlert } from "./restAlert";
@@ -100,11 +100,12 @@ export const native: NativeApi = {
   },
   version: async () => (await App.getInfo()).version,
   async shareFile(name, text) {
-    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    const uri = await cacheExport(name, text);
     await Share.share({ files: [uri] }).catch((error: unknown) => {
       if (!/cancel/i.test(String(error))) throw error;
     });
   },
+  clearCachedExports,
   onLink(open) {
     const take = async (isFirst: boolean) => {
       const { url } = await Window.takeLink();

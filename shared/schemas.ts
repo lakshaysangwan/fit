@@ -15,6 +15,7 @@ const linkToken = z.string(BAD_LINK).min(20, BAD_LINK).max(100, BAD_LINK);
 export const signupSchema = z.object({ email, password: newPassword, code: z.string().trim().max(100).default("") });
 export const loginSchema = z.object({ email, password: anyPassword });
 export const emailSchema = z.object({ email });
+export const resendSchema = emailSchema.extend({ password: newPassword.optional() });
 export const verifySchema = z.object({ token: linkToken });
 export const resetSchema = z.object({ token: linkToken, password: newPassword });
 export const deleteAccountSchema = z.object({ password: anyPassword });
@@ -29,6 +30,8 @@ export const ERROR_CODES = [
   "unauthenticated",
   "email_unverified",
   "email_taken",
+  "account_changed",
+  "storage_limit",
   "forbidden",
   "not_found",
   "too_large",

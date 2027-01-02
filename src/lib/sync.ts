@@ -2,7 +2,7 @@ import { PUSH_MAX_RECORDS, type PullResult, type SyncRecord } from "@shared/sche
 import { ApiError, type api as apiRequest } from "./api";
 import type { FitDb, LocalRecord } from "./db";
 
-export type SyncResult = "synced" | "offline" | "signed_out" | "failed";
+export type SyncResult = "synced" | "offline" | "signed_out" | "account_changed" | "failed";
 
 const toSync = ({ id, kind, data, updatedAt }: LocalRecord) => ({ id, kind, data, updatedAt, deleted: data === null }) as SyncRecord;
 
@@ -92,13 +92,15 @@ async function pull(db: FitDb, api: typeof apiRequest): Promise<void> {
 
 /** Sends this device's changes, then fetches everyone else's. Safe to repeat at any time. */
 export async function syncOnce(db: FitDb, api: typeof apiRequest, pause = sleep): Promise<SyncResult> {
-  const request = paced(api, pause);
+  const userQuery = `userId=${encodeURIComponent(db.userId)}`;
+  const request = paced((method, path, body) => api(method, `${path}${path.includes("?") ? "&" : "?"}${userQuery}`, body), pause);
   try {
     const allSaved = await push(db, request);
     await pull(db, request);
     return allSaved ? "synced" : "failed";
   } catch (err) {
     if (!(err instanceof ApiError)) return "offline";
+    if (err.code === "account_changed") return "account_changed";
     return err.status === 401 ? "signed_out" : "failed";
   }
 }

@@ -4,7 +4,7 @@ import { pullSchema, pushSchema, type PullResult, type SyncRecord } from "@share
 import { getDb } from "../db";
 import { records } from "../db/schema";
 import { rateLimit } from "../lib/guards";
-import { parseWith, readJson } from "../lib/http";
+import { apiError, parseWith, readJson } from "../lib/http";
 import { requireUser } from "../lib/session";
 import type { AppEnv } from "../types";
 
@@ -27,7 +27,12 @@ const ADVANCE = "UPDATE users SET rev = rev + ?2 WHERE id = ?1";
 export const syncRoutes = new Hono<AppEnv>()
   .use(requireUser)
   .use(async (c, next) => {
-    await rateLimit(c, "RL_SYNC", `sync:user:${c.get("user").id}`);
+    const userId = c.get("user").id;
+    const expected = c.req.query("userId");
+    if (expected !== undefined && expected !== userId) {
+      throw apiError(409, "The signed-in account changed", { code: "account_changed" });
+    }
+    await rateLimit(c, "RL_SYNC", `sync:user:${userId}`);
     await next();
   })
 
@@ -60,9 +65,16 @@ export const syncRoutes = new Hono<AppEnv>()
       data: JSON.stringify(r.data),
     }));
     const userId = c.get("user").id;
-    await c.env.DB.batch([
-      c.env.DB.prepare(UPSERT).bind(userId, JSON.stringify(rows)),
-      c.env.DB.prepare(ADVANCE).bind(userId, rows.length),
-    ]);
+    try {
+      await c.env.DB.batch([
+        c.env.DB.prepare(UPSERT).bind(userId, JSON.stringify(rows)),
+        c.env.DB.prepare(ADVANCE).bind(userId, rows.length),
+      ]);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("fit_account_storage_limit")) {
+        throw apiError(413, "This account has reached its storage limit", { code: "storage_limit" });
+      }
+      throw error;
+    }
     return c.json({ ok: true });
   });

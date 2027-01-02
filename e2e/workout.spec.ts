@@ -260,7 +260,7 @@ test.describe("plates and added weight", () => {
     await expect(weight(page)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Log", exact: true }).getByText("Plates in total", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Plates", { exact: true }).last()).toHaveValue("7");
-    const pushed = page.waitForResponse((response) => response.url().endsWith("/api/sync") && response.request().method() === "POST" && response.request().postData()!.includes('"plates":7'));
+    const pushed = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/sync" && response.request().method() === "POST" && response.request().postData()!.includes('"plates":7'));
     await log(page, "set 1");
     expect((await pushed).status()).toBe(200);
     await expect(button(page, /^Set 2, 7 plates × 5, to do/)).toBeVisible();

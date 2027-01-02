@@ -78,7 +78,7 @@ export function Settings() {
       <InstallSection />
       {isGuest(user) ? <GuestAccount /> : <AccountSection />}
       <AppVersion />
-      <PublicLinks />
+      <PublicLinks showSource />
     </Page>
   );
 }
@@ -213,9 +213,7 @@ function AccountSection() {
   const signOut = async () => {
     try {
       await api("POST", "/auth/logout");
-      // Nothing personal stays behind on a shared device.
-      await db.delete();
-      signedOut();
+      await Promise.all([signedOut(), db.delete()]);
     } catch (err) {
       confirm.hide();
       notify(err instanceof Error ? err.message : "Could not sign out");
@@ -262,8 +260,7 @@ function DeleteAccountForm({ onClose }: { onClose(): void }) {
     event.preventDefault();
     try {
       await api("POST", "/auth/delete-account", { password });
-      await db.delete();
-      signedOut("deleted");
+      await Promise.all([signedOut("deleted"), db.delete()]);
     } catch (err) {
       setError(err instanceof ApiError ? (err.fields.password ?? err.message) : (err as Error).message);
     }

@@ -42,6 +42,9 @@ app.route("/sync", syncRoutes);
 app.notFound(() => apiError(404, "Not found").getResponse());
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.res ?? apiError(500, "Something went wrong").getResponse();
-  console.error(JSON.stringify({ event: "error", method: c.req.method, path: c.req.path, name: err.name, message: err.message }));
+  // Query errors may include the SQL and every bound value. Log only the error category.
+  const cause = err.cause;
+  const code = cause instanceof Error && /\bSQLITE_[A-Z_]+\b/.exec(cause.message)?.[0];
+  console.error(JSON.stringify({ event: "error", method: c.req.method, path: c.req.routePath, cause: code || (cause instanceof Error ? cause.name : err.name) }));
   return apiError(500, "Something went wrong. Try again.").getResponse();
 });

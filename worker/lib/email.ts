@@ -13,7 +13,7 @@ export const emails = {
     subject: `Confirm your email for ${APP_NAME}`,
     preview: "One tap and your account is ready.",
     title: "Confirm your email",
-    intro: `Confirm this address to finish setting up your ${APP_NAME} account. Then go back to ${APP_NAME} and sign in.`,
+    intro: `Confirm this address to finish setting up your ${APP_NAME} account. Then go back to ${APP_NAME} and sign in with the password you chose for this request.`,
     action: { label: "Confirm email", url: `${origin}/verify#${token}` },
     expiry: "This link works for 24 hours.",
     notYou: "Ignore this email. Without this step, the account cannot be used.",
