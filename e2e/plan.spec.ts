@@ -99,10 +99,30 @@ test("building a week by hand can be left for the setup, and old links still wor
   await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
 });
 
-test("someone who removes their week gets the setup again and keeps their routines", async ({ page }) => {
+test("clearing the week asks first and can be undone, from this week and from every week", async ({ page }) => {
+  await member(page, THREE_DAYS);
+  const question = page.getByRole("dialog", { name: "Clear my week?" });
+  for (const path of ["/week", "/week?scope=every"]) {
+    await open(page, path, at(MON));
+    await page.getByRole("button", { name: "Clear my week" }).click();
+    await expect(question).toContainText("This empties every day, now and for the coming weeks. Your routines stay.");
+    await question.getByRole("button", { name: "Keep it" }).click();
+    await expect(question).toHaveCount(0);
+    await expect(day(page, "Monday").getByRole("heading", { name: "Push" })).toBeVisible();
+    await page.getByRole("button", { name: "Clear my week" }).click();
+    await question.getByRole("button", { name: "Clear my week" }).click();
+    await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
+    await expect(page).toHaveURL(/\/week$/);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(day(page, "Friday").getByRole("heading", { name: "Legs" })).toBeVisible();
+  }
+});
+
+test("someone who clears their week gets the setup again and keeps their routines", async ({ page }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week?scope=every", at(MON));
-  await page.getByRole("button", { name: "Remove my week" }).click();
+  await page.getByRole("button", { name: "Clear my week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear my week" }).click();
   await expect(page.getByRole("heading", { name: "Plan your week" })).toBeVisible();
   await page.getByRole("link", { name: "Build my own week" }).click();
   await expect(page.getByRole("button", { name: /^Add Push/ })).toBeVisible();

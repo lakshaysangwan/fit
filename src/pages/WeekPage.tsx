@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Routine } from "@shared/schemas";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Page } from "@/components/Page";
 import { RoutinePicker, RoutineTray } from "@/components/week/AddRoutine";
 import { GoalQuestion } from "@/components/week/Goals";
@@ -250,12 +251,37 @@ function SessionMenu({ item, editor, title, onMove, onAdd }: { item: AgendaItem;
 }
 
 function WeekActions({ editor, onRemoved }: { editor: WeekEditor; onRemoved(): void }) {
-  const { scope, hasPlan, sources, week, now, savePlan } = editor;
-  if (!hasPlan || (followsPlan(week) && scope === "this")) return null;
+  const { hasPlan, sources, week, now, savePlan } = editor;
+  const question = useSheet("clear-week");
+  // Closing the question is a step back in the history, so the address can only change after that.
+  const isCleared = useRef(false);
+  useEffect(() => {
+    if (!isCleared.current || question.open) return;
+    isCleared.current = false;
+    onRemoved();
+  }, [question.open, onRemoved]);
+  const clear = () => {
+    isCleared.current = true;
+    question.hide();
+    void savePlan(stopPlan(sources, now), "Your week is cleared. Your routines are still here");
+  };
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
-      {!followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
-      {scope === "every" && <Button color="error" onClick={() => void savePlan(stopPlan(sources, now), "Your week is removed. Your routines are still here").then(onRemoved)}>Remove my week</Button>}
-    </Box>
+    <>
+      {hasPlan && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+          {!followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
+          <Button variant="outlined" color="error" onClick={question.show}>Clear my week</Button>
+        </Box>
+      )}
+      <ConfirmDialog
+        open={question.open && hasPlan}
+        title="Clear my week?"
+        text="This empties every day, now and for the coming weeks. Your routines stay."
+        confirm="Clear my week"
+        cancel="Keep it"
+        onConfirm={clear}
+        onCancel={question.hide}
+      />
+    </>
   );
 }
