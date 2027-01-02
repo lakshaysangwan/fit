@@ -2,14 +2,12 @@ import CloseIcon from "@mui/icons-material/CloseRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
-import { useUpdate } from "@/lib/update";
+import type { ReactNode } from "react";
+import { useUpdate, type Update } from "@/lib/update";
 import { WIDE } from "@/theme";
 
-/** Offers a new version when there is one. AppShell hides this during a workout, so nothing interrupts a set. */
-export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
-  const update = useUpdate();
-  if (!update || isHidden) return null;
-  const { text, button, href, onClick, dismiss } = update;
+/** One line between the page and the navigation, with one thing to do and, if it can wait, a way to close it. */
+export function Notice({ text, button, href, onClick, dismiss }: Update) {
   return (
     <Box
       role="status"
@@ -28,7 +26,7 @@ export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
       }}
     >
       <Box sx={{ flex: { xs: 1, [WIDE]: "none" } }}>{text}</Box>
-      <Button {...(href ? { href, target: "_blank", rel: "noopener" } : { onClick })} sx={{ paddingInline: 1 }}>
+      <Button {...(href ? { href, ...(href.startsWith("http") && { target: "_blank", rel: "noopener" }) } : { onClick })} sx={{ paddingInline: 1 }}>
         {button}
       </Button>
       {dismiss && (
@@ -38,4 +36,11 @@ export function UpdateNotice({ isHidden }: { isHidden: boolean }) {
       )}
     </Box>
   );
+}
+
+/** Offers a new version when there is one, and `otherwise` when there is none. AppShell hides this during a workout, so nothing interrupts a set. */
+export function UpdateNotice({ isHidden, otherwise }: { isHidden: boolean; otherwise: ReactNode }) {
+  const update = useUpdate();
+  if (isHidden) return null;
+  return update ? <Notice {...update} /> : otherwise;
 }

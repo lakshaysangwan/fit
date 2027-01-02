@@ -22,6 +22,7 @@ import { useStore } from "@/lib/store";
 import { formatDuration } from "@/lib/units";
 import { APP_NAME } from "@shared/app";
 import { RAIL_EXPANDED, RAIL_WIDTH, WIDE } from "@/theme";
+import { OpenInApp } from "./GetApp";
 import { ThumbSlot, useIsUpright } from "./ThumbAction";
 import { UpdateNotice } from "./UpdateNotice";
 
@@ -64,7 +65,7 @@ export function AppShell() {
         <Navigation hiddenOnPhone={isFullScreen} />
         {/* Beside the page rather than over it, so the last buttons of a page are never hidden underneath. */}
         <Box sx={{ display: "grid", gap: 1, mt: { [WIDE]: "auto" }, px: { xs: 2, [WIDE]: 1 }, py: 1, "&:empty": { display: "none" } }}>
-          <UpdateNotice isHidden={isFullScreen || (!!native && !!active)} />
+          <UpdateNotice isHidden={isFullScreen || (!!native && !!active)} otherwise={pathname === "/" && !active && <OpenInApp />} />
           {active && canResume && !isFullScreen && <ResumeBar name={active.name} startedAt={active.startedAt} />}
         </Box>
       </Box>

@@ -1,9 +1,12 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
+import { useState } from "react";
+import { APP_NAME } from "@shared/app";
 import { canBeGuest } from "@/lib/guest";
 import { useInstalledApp } from "@/lib/installedApp";
 import { Row } from "./SettingsRow";
+import { Notice } from "./UpdateNotice";
 
 /** Every release carries the app under this name too, so the link always gives the newest one. */
 export const NEWEST_APK = "https://github.com/lakshaysangwan/fit/releases/latest/download/Fit.apk";
@@ -14,6 +17,32 @@ export const canGetApp = () => /Android/.test(navigator.userAgent) && !canBeGues
 
 /** Opens the app, and leads to the download when it was uninstalled in the meantime. Chrome only follows this after a tap. */
 const OPEN_APP = `intent://fit.lakshaysangwan.dev/#Intent;scheme=https;package=dev.lakshaysangwan.fit;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(NEWEST_APK)};end`;
+
+const DISMISSED_KEY = "fit.open-in-app-dismissed";
+
+function wasDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** On Today, for a phone that has the app. Closing it is remembered by this browser; Settings keeps the way in. */
+export function OpenInApp() {
+  const isInstalled = useInstalledApp();
+  const [isDismissed, setDismissed] = useState(wasDismissed);
+  if (!isInstalled || isDismissed || !canGetApp()) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISSED_KEY, "1");
+    } catch {
+      // Storage can be full or switched off. The notice still stays away until the page is loaded again.
+    }
+  };
+  return <Notice text={`${APP_NAME} is on this phone`} button="Open in app" href={OPEN_APP} dismiss={dismiss} />;
+}
 
 /** Under the sign-in and sign-up forms. */
 export function GetApp() {

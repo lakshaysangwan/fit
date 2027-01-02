@@ -50,3 +50,30 @@ for (const { version, opens } of [
     await expect(page).toHaveURL(/\/settings$/);
   });
 }
+
+test("Today offers to open the installed app, until it is closed or a workout runs", async ({ page }, { project }) => {
+  test.skip(project.name !== "android", "Only Android has the app");
+  await page.addInitScript(() => {
+    Object.assign(navigator, { getInstalledRelatedApps: () => Promise.resolve([{ platform: "play", id: "dev.lakshaysangwan.fit", version: "2.2.0" }]) });
+  });
+  await member(page);
+  await page.goto("/");
+  const open = page.getByRole("link", { name: "Open in app" });
+  await expect(open).toHaveAttribute("href", /^intent:\/\/fit\.lakshaysangwan\.dev\//);
+  await expect(open).not.toHaveAttribute("target");
+  // Beside the page, not over it.
+  const [notice, main] = [await open.boundingBox(), await page.getByRole("main").boundingBox()];
+  expect(notice!.y).toBeGreaterThanOrEqual(main!.y + main!.height);
+  await page.getByRole("link", { name: "Week", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(open).toBeVisible();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(open).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(open).toBeVisible();
+});
