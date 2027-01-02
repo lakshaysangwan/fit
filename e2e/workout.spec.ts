@@ -550,3 +550,23 @@ test("a routine added to an empty workout makes it that routine, and later only 
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Done for today" })).toBeVisible();
 });
+
+test("a run says where it is, can be switched until a part is logged, and starts there the next time", async ({ page }) => {
+  await member(page, [pastWorkout("old", 9, "Run", [[RUN, [run(5, 30)]]])]);
+  await page.goto("/");
+  await button(page, "Log a run").click();
+  const place = page.getByRole("group", { name: "Where you run" });
+  await expect(place.getByRole("button", { name: "Outdoor" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { level: 1, name: "Run" })).toBeVisible();
+  await place.getByRole("button", { name: "Treadmill" }).click();
+  await expect(place.getByRole("button", { name: "Treadmill" })).toHaveAttribute("aria-pressed", "true");
+  // Never done there, so the numbers stay.
+  await expect(page.getByLabel(/^Distance/)).toHaveValue("5");
+  await log(page, "run");
+  await expect(place).toHaveCount(0);
+  await finish(page);
+  await expect(page.getByText("Run (Treadmill)").first()).toBeVisible();
+  await page.goto("/");
+  await button(page, "Log a run").click();
+  await expect(place.getByRole("button", { name: "Treadmill" })).toHaveAttribute("aria-pressed", "true");
+});

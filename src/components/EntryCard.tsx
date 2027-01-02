@@ -11,7 +11,7 @@ import Typography from "@mui/material/Typography";
 import type { Exercise, Settings, WorkoutEntry } from "@shared/schemas";
 import { useMenu } from "@/lib/hooks";
 import { describeSet, isDistance, nameOfSet, sentence } from "@/lib/logText";
-import { formatAverage, formatTotal, runTotal, type RunMode } from "@/lib/parts";
+import { formatAverage, formatTotal, nameAndPlace, runTotal, type RunMode } from "@/lib/parts";
 import { isLoggable, isSteady } from "@/lib/training";
 import { formatDistance } from "@/lib/units";
 import { rowAction } from "@/theme";
@@ -50,6 +50,7 @@ export function EntryCard(props: Props) {
   const { entry, exercise, settings, records, isOpen, actions } = props;
   const isDone = (index: number) => entry.sets[index]?.doneAt !== null;
   const bars = entry.sets.map((_, i): BarState => (!isDone(i) ? "todo" : records.has(i) ? "record" : "done"));
+  const { name, place } = nameAndPlace(exercise.name);
   const open = () => {
     const firstOpen = entry.sets.findIndex((set) => set.doneAt === null);
     actions.select(firstOpen === -1 ? entry.sets.length - 1 : firstOpen);
@@ -63,7 +64,7 @@ export function EntryCard(props: Props) {
           sx={{ ...rowAction, flex: 1, minWidth: 0, minHeight: 64, flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 0.25, textAlign: "left" }}
         >
           <Typography variant="h3" sx={{ maxWidth: "100%", overflowWrap: "anywhere", color: entry.skipped ? "text.secondary" : undefined }}>
-            {exercise.name}
+            {name}
           </Typography>
           {entry.skipped ? (
             <Typography variant="body2" sx={{ color: "text.secondary" }}>
@@ -72,9 +73,9 @@ export function EntryCard(props: Props) {
           ) : (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <PlateBars bars={bars} label={`${bars.filter((bar) => bar !== "todo").length} of ${bars.length} done`} />
-              {!isOpen && (
+              {(place || !isOpen) && (
                 <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                  {summaryOf(entry, exercise, settings)}
+                  {[place, !isOpen && summaryOf(entry, exercise, settings)].filter(Boolean).join(" · ")}
                 </Typography>
               )}
             </Box>

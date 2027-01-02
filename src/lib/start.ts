@@ -13,7 +13,7 @@ export const UNPLANNED_NAME = "Workout";
 
 const RUN_NAME = "Run";
 
-/** Whether the last run was on a treadmill. Someone without runs is taken to run outdoors. */
+/** Whether the last run was on a treadmill, which is where the next one starts. Without any runs it starts outdoors, and the workout has a switch. */
 export const runsOnTreadmill = (finished: Saved<Workout>[]) =>
   (lastSession(finished, RUN_TREADMILL)?.at ?? 0) > (lastSession(finished, RUN_OUTDOORS)?.at ?? 0);
 

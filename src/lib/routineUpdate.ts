@@ -1,5 +1,6 @@
 import type { Metric, Routine, Workout } from "@shared/schemas";
 import { newId } from "./editing";
+import { isPlainRun } from "./templates";
 
 /** More of an exercise than the routine plans, or one that is not in it. */
 export interface Addition {
@@ -22,6 +23,8 @@ export function additionsTo(routine: Routine, workout: Workout, metricOf: (exerc
   const isRun = (exerciseId: string) => metricOf(exerciseId) === "distance_duration";
   const done = workout.entries.map(({ exerciseId, sets }) => ({ exerciseId, sets: sets.filter((set) => set.doneAt !== null).length })).filter(({ sets }) => sets > 0);
   return [...new Set(done.map(({ exerciseId }) => exerciseId))].flatMap((exerciseId) => {
+    // The same run in another place is what the routine asked for.
+    if (isPlainRun(exerciseId) && routine.items.some((item) => isPlainRun(item.exerciseId))) return [];
     const planned = sumSets(routine.items, exerciseId);
     const sets = isRun(exerciseId) ? 1 : sumSets(done, exerciseId);
     return sets > planned ? [{ exerciseId, sets: Math.min(sets, MAX_ITEM_SETS), isNew: planned === 0 }] : [];

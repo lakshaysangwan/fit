@@ -14,6 +14,7 @@ import type { Routine, Workout } from "@shared/schemas";
 import { SUMS } from "@/lib/figures";
 import { useSheet } from "@/lib/hooks";
 import { isDistance } from "@/lib/logText";
+import { nameAndPlace } from "@/lib/parts";
 import { additionsTo, withAdditions, type Addition } from "@/lib/routineUpdate";
 import { UNPLANNED_NAME } from "@/lib/start";
 import { useStore } from "@/lib/store";
@@ -44,7 +45,7 @@ function FinishForm({ workout, onClose }: Omit<Props, "open">) {
   const navigate = useNavigate();
   const discard = useSheet("discard");
   const [openedAt] = useState(() => Date.now());
-  const [name, setName] = useState(() => suggestedName(workout, (id) => exerciseOf(id).name));
+  const [name, setName] = useState(() => suggestedName(workout, (id) => nameAndPlace(exerciseOf(id).name).name));
   const [notes, setNotes] = useState(workout.notes);
   const [updatesRoutine, setUpdatesRoutine] = useState(false);
   const finished = finishWorkout(workout, openedAt);

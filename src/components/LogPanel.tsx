@@ -10,6 +10,7 @@ import type { Draft } from "@/lib/drafts";
 import { missingIn } from "@/lib/logText";
 import { activityOf, type RunMode } from "@/lib/parts";
 import { useStopwatch } from "@/lib/stopwatch";
+import { RUN_PLACES } from "@/lib/templates";
 import { hasKeyboard } from "@/lib/viewport";
 import { SetExtras } from "./SetExtras";
 import { SetFields } from "./SetFields";
@@ -26,6 +27,10 @@ interface Props {
   mode: RunMode;
   /** Left out once a run is under way. */
   onMode?(mode: RunMode): void;
+  /** Where a run is done, as the id of its exercise. */
+  placeId: string;
+  /** Left out for anything but a plain run, and once it is under way. */
+  onPlace?(exerciseId: string): void;
   onEndRun?(): void;
   /** What was logged a moment ago, in words. Nothing can be logged while this is shown. */
   justLogged: string | null;
@@ -41,7 +46,7 @@ interface Props {
 
 /** The set being done right now: last time's numbers, filled in, one tap from logged. */
 export function LogPanel(props: Props) {
-  const { exercise, value, setKey, mode, justLogged, isCompact, isBare, focusCount, onMode, onEdit } = props;
+  const { exercise, value, setKey, mode, justLogged, isCompact, isBare, focusCount, placeId, onPlace, onMode, onEdit } = props;
   const form = useRef<HTMLFormElement>(null);
   const stopwatch = useStopwatch(setKey);
   const filled = stopwatch.elapsedS === null ? value : { ...value, durationS: stopwatch.elapsedS };
@@ -80,6 +85,7 @@ export function LogPanel(props: Props) {
       }}
       sx={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}
     >
+      {onPlace && !isBare && <PlaceSwitch placeId={placeId} onChange={onPlace} />}
       {onMode && !isBare && <RunModeSwitch exercise={exercise} mode={mode} onChange={onMode} />}
       <SetFields key={setKey + mode} {...props} stopwatch={stopwatch} isCompact={isCompact} onChange={onEdit} />
       {!isBare && <SetExtras {...props} onChange={onEdit} />}
@@ -110,6 +116,18 @@ const isFromHere = ({ currentTarget, target }: SyntheticEvent) => currentTarget.
 function focusEmpty(form: HTMLFormElement): void {
   const inputs = [...form.querySelectorAll("input")];
   (inputs.find((input) => input.value === "" && input.name !== "hours") ?? inputs[0])?.focus();
+}
+
+function PlaceSwitch({ placeId, onChange }: { placeId: string; onChange(exerciseId: string): void }) {
+  return (
+    <ToggleButtonGroup exclusive fullWidth aria-label="Where you run" value={placeId} onChange={(_, next: string | null) => next && onChange(next)}>
+      {RUN_PLACES.map(({ exerciseId, label }) => (
+        <ToggleButton key={exerciseId} value={exerciseId}>
+          {label}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  );
 }
 
 function RunModeSwitch({ exercise, mode, onChange }: { exercise: Exercise; mode: RunMode; onChange(mode: RunMode): void }) {

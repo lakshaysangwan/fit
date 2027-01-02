@@ -159,6 +159,12 @@ export function useWorkoutLog(stored: Saved<Workout>) {
       chooseRunMode(target.entryId, next);
       dropDraft(target);
     },
+    /** The same run in another place. Once a part is done the place is part of what was logged. */
+    moveRun(exerciseId: string, sets: WorkoutSet[]) {
+      if (!target) return;
+      update((current) => mapEntry(current, target.entryId, (e) => (e.sets.some((set) => set.doneAt !== null) ? e : { ...e, exerciseId, sets })));
+      chosenSet.set({ entryId: target.entryId, index: 0 });
+    },
     log,
     unlog() {
       if (target) update((current) => unlogSet(current, target));

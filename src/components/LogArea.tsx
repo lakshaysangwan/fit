@@ -4,7 +4,10 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import type { WorkoutSet } from "@shared/schemas";
 import { lastLogged } from "@/lib/editing";
 import { describeLast, isDistance, nameOfSet } from "@/lib/logText";
+import { nameAndPlace } from "@/lib/parts";
+import { usePlanEntries } from "@/lib/start";
 import { useStore } from "@/lib/store";
+import { isPlainRun } from "@/lib/templates";
 import { countDone } from "@/lib/training";
 import { SIDE_BY_SIDE } from "@/lib/viewport";
 import type { WorkoutLog } from "@/lib/workoutLog";
@@ -101,7 +104,9 @@ function PanelTitle({ log: { target, entry, values, mode, lastTime, shown, isLiv
     const count = entry.sets.length;
     const isWholeRun = isDistance(exercise) && mode === "whole" && count === 1;
     const place = isDistance(exercise) ? `Part ${target.index + 1}` : `Set ${target.index + 1} of ${count}`;
-    return <LogTitle name={exercise.name} place={isWholeRun ? undefined : `${place}${values?.doneAt ? ", done" : ""}`} detail={describeLast(lastTime(entry.exerciseId), target.index, exercise, settings)} />;
+    const run = nameAndPlace(exercise.name);
+    const last = describeLast(lastTime(entry.exerciseId), target.index, exercise, settings);
+    return <LogTitle name={run.name} place={isWholeRun ? undefined : `${place}${values?.doneAt ? ", done" : ""}`} detail={run.place ? `${run.place} · ${last}` : last} />;
   }
   if (!isLive) return <LogTitle name="Correct a set" detail="Tap the one you want to change" />;
   const skipped = shown.entries.filter((e) => e.skipped).length;
@@ -127,11 +132,17 @@ function NothingLeft({ log, finishLabel, onFinish }: Props) {
 /** The log panel for the selected set. */
 function CurrentSet({ log, isCompact, isBare, focusCount, onLogged }: Props) {
   const { settings, exerciseOf } = useStore();
+  const planEntries = usePlanEntries();
   const { target, entry, values, mode } = log;
   if (!target || !entry || !values) return null;
   const exercise = exerciseOf(entry.exerciseId);
   const isRun = isDistance(exercise);
   const isStarted = entry.sets.some((set) => set.doneAt !== null);
+  const moveRun = (exerciseId: string) => {
+    const [planned] = log.lastTime(exerciseId) ? planEntries([{ exerciseId, sets: 1 }], log.shown.routineId) : [];
+    // For a first run in that place, the numbers that are there are still the best guess.
+    log.moveRun(exerciseId, planned?.sets ?? entry.sets);
+  };
   const onLog = (filled: WorkoutSet, isFromKeyboard: boolean) => {
     log.log(filled);
     if (isFromKeyboard) onLogged();
@@ -145,6 +156,8 @@ function CurrentSet({ log, isCompact, isBare, focusCount, onLogged }: Props) {
       name={nameOfSet(exercise, target.index, entry.sets.length, mode)}
       mode={mode}
       onMode={isRun && !isStarted ? log.setMode : undefined}
+      onPlace={log.isLive && !isStarted && isPlainRun(entry.exerciseId) ? moveRun : undefined}
+      placeId={entry.exerciseId}
       onEndRun={isRun && isStarted && values.doneAt === null ? () => log.endRun(entry.id) : undefined}
       justLogged={log.justLogged}
       isCompact={isCompact}

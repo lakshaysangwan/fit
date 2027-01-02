@@ -23,6 +23,12 @@ const BENCH = "Barbell_Bench_Press_-_Medium_Grip";
 export const RUN_OUTDOORS = "Running_Outdoor";
 export const RUN_TREADMILL = "Running_Treadmill";
 const RUN = RUN_OUTDOORS;
+/** The two places for the same plain run. */
+export const RUN_PLACES = [
+  { exerciseId: RUN_OUTDOORS, label: "Outdoor" },
+  { exerciseId: RUN_TREADMILL, label: "Treadmill" },
+] as const;
+export const isPlainRun = (exerciseId: string) => RUN_PLACES.some((place) => place.exerciseId === exerciseId);
 
 const PUSH: RoutineTemplate = {
   name: "Push",

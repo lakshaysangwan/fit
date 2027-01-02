@@ -21,6 +21,12 @@ export function activityOf(exerciseName: string): string {
   return ACTIVITIES.find(([pattern]) => pattern.test(exerciseName))?.[1] ?? "activity";
 }
 
+/** "Run (Outdoor)" as the name "Run" and the place "Outdoor", for where there is room to show them apart. */
+export function nameAndPlace(exerciseName: string): { name: string; place: string | null } {
+  const [, name, place] = /^(.+) \((Outdoor|Treadmill)\)$/.exec(exerciseName) ?? [];
+  return name && place ? { name, place } : { name: exerciseName, place: null };
+}
+
 /** A part held at one speed. Its distance follows, so nobody has to work it out. */
 export const partAt = (topSpeedMPerH: number | null, durationS: number | null) => ({
   topSpeedMPerH,

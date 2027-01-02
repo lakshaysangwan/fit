@@ -20,6 +20,11 @@ describe("offering to update the routine", () => {
     expect(withAdditions(routine, additions).items).toMatchObject([{ id: "1", exerciseId: "bench", sets: 4 }, { id: "2", exerciseId: "dip", sets: 2 }, { exerciseId: "raise", sets: 2 }]);
   });
 
+  it("takes a planned run on a treadmill for the same run", () => {
+    const withRun = { ...routine, items: [{ id: "3", exerciseId: "Running_Outdoor", sets: 1 }] };
+    expect(additionsTo(withRun, workout(["Running_Treadmill", sets(1)]), () => "distance_duration")).toEqual([]);
+  });
+
   it("does not take the parts of a run for sets", () => {
     const withRun = { ...routine, items: [...routine.items, { id: "3", exerciseId: "run", sets: 1 }] };
     expect(additionsTo(withRun, workout(["run", sets(6)]), metricOf)).toEqual([]);

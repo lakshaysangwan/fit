@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutEntry, WorkoutSet } from "@shared/schemas";
-import { activityOf, addUp, formatAverage, formatTotal, nextPart, partAt, runTotal } from "@/lib/parts";
+import { activityOf, nameAndPlace, addUp, formatAverage, formatTotal, nextPart, partAt, runTotal } from "@/lib/parts";
 import { offeredRun, runModeOf, withNextPart } from "@/lib/runMode";
 import { distanceAt, EMPTY_SET, isSteady } from "@/lib/training";
 
@@ -80,5 +80,13 @@ describe("words and averages", () => {
   it("shows pace and speed once both distance and time are there", () => {
     expect(formatAverage(whole(5, 28), "km")).toBe("5:36 /km · 10.7 km/h");
     expect(formatAverage({ distanceM: 5_000, durationS: null }, "km")).toBeNull();
+  });
+});
+
+describe("the place of a run", () => {
+  it("is apart from its name, and only where there is one", () => {
+    expect(nameAndPlace("Run (Treadmill)")).toEqual({ name: "Run", place: "Treadmill" });
+    expect(nameAndPlace("Walk (Outdoor)")).toEqual({ name: "Walk", place: "Outdoor" });
+    expect(nameAndPlace("Dip (Assisted)")).toEqual({ name: "Dip (Assisted)", place: null });
   });
 });
