@@ -2,8 +2,10 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { APP_NAME } from "@shared/app";
 import { loginSchema, signupSchema, type User } from "@shared/schemas";
 import { FreshVersion } from "@/components/FreshVersion";
 import { GetApp } from "@/components/GetApp";
@@ -147,6 +149,9 @@ export function Signup() {
           />
         )}
         {isTaken && <Alert severity="info">You already have an account with this email. Sign in instead.</Alert>}
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          By creating an account you agree to the privacy policy. {APP_NAME} is for people aged 18 and over.
+        </Typography>
         {!isTaken && (
           <Button type="submit" size="large" variant="contained" loading={isBusy}>
             Create account

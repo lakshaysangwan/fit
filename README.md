@@ -86,6 +86,7 @@ It fits the free plans of Cloudflare and Resend. Limits on sign-up, sign-in and 
 |---|---|
 | `src/` | The app. Screens read only from the database on the device. |
 | `worker/` | The API: accounts and sync |
+| `welcome.html`, `privacy.html`, `delete-account.html` | The public pages, with their parts in `src/site/`. Names and the contact address are in `shared/app.ts`. |
 | `shared/` | Data rules used by both |
 | `android/` | The Android app around the screens |
 | `docs/` | [What it does and why](docs/PRD.md) |

@@ -53,6 +53,7 @@ At least 90% of workouts logged over the first 4 weeks. If not, fix logging spee
 | The Android app works without an account, the website does not | A browser may clear its data at any time. In the app it stays until the app is uninstalled, and guests are told so before they start. |
 | Links to the website open the Android app, and the website never switches to it by itself | An emailed link belongs where the person is waiting for it. In the browser, **Open in app** leaves the choice to them. |
 | A backup is a plain JSON file with the records as they sync | Older files stay readable by their format number, and the app and the website read the same ones. It is not encrypted: a forgotten password would make it useless. |
+| The start page depends on the session cookie | Someone signed out sees what Fit is, and someone signed in goes straight to Today. The server decides, so neither page shows first by mistake. Only the public pages may be found by search engines. |
 | Android updates are downloaded from GitHub by hand | The app says when there is a newer version. Installing it by itself would need a permission that is too wide for a workout log. |
 | React, Hono, Drizzle and D1 on Cloudflare | One small stack for the whole app, and it fits the free plan. |
 | The device holds a full copy and the server syncs it | Screens are instant and work offline. |

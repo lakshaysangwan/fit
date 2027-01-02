@@ -21,8 +21,9 @@ async function signIn(page: Page, email: string, password: string): Promise<void
 test("sign up, open the link elsewhere, and the app lets you in by itself", async ({ page, context }) => {
   const email = newEmail();
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByRole("link", { name: "Create account" }).first().click();
   await expect(heading(page, "Create your account")).toBeVisible();
+  await expect(page.getByText(/you agree to the privacy policy/)).toBeVisible();
   await emailField(page).fill(email);
   await passwordField(page).fill(PASSWORD);
   await button(page, "Create account").click();
