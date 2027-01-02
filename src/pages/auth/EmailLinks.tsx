@@ -1,7 +1,7 @@
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { emailSchema, resetSchema } from "@shared/schemas";
 import { PasswordField } from "@/components/PasswordField";
@@ -22,15 +22,19 @@ const USED = "used";
  */
 function useEmailLink(purpose: "verify" | "reset") {
   const key = `fit.link.${purpose}`;
-  const [token, setToken] = useState(() => window.location.hash.slice(1) || sessionStorage.getItem(key));
-  useEffect(() => {
+  const { hash } = useLocation();
+  const [token, setToken] = useState(() => hash.slice(1) || sessionStorage.getItem(key));
+  useLayoutEffect(() => {
     if (token) sessionStorage.setItem(key, token);
     else sessionStorage.removeItem(key);
-    window.history.replaceState(window.history.state, "", window.location.pathname);
-  }, [key, token]);
+    // An older link can finish rendering while a new link is opening in the same tab.
+    if (hash && window.location.hash === hash) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+  }, [hash, key, token]);
   useEffect(() => {
     // A newer link pasted into the same tab only changes the part after #, which loads nothing by itself.
-    const reload = () => window.location.reload();
+    const reload = () => { if (window.location.hash) window.location.reload(); };
     window.addEventListener("hashchange", reload);
     return () => window.removeEventListener("hashchange", reload);
   }, []);
