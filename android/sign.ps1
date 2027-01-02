@@ -38,7 +38,7 @@ try {
         $env:FIT_SIGN_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
     }
 
-    & "$env:JAVA_HOME\bin\java.exe" -jar $signer sign --ks $key --ks-key-alias fit --ks-pass env:FIT_SIGN_PASSWORD --out $out $apk
+    & "$env:JAVA_HOME\bin\java.exe" -jar $signer sign --ks $key --ks-key-alias fit --ks-pass env:FIT_SIGN_PASSWORD --alignment-preserved true --out $out $apk
     if ($LASTEXITCODE) { throw "Signing failed" }
 } finally {
     Remove-Item Env:\FIT_SIGN_PASSWORD -ErrorAction SilentlyContinue
@@ -57,6 +57,6 @@ if (Test-Path -LiteralPath $links) {
     }
 }
 $hash = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $(Split-Path $out -Leaf)" | Set-Content -LiteralPath "$out.sha256" -Encoding ASCII
+[IO.File]::WriteAllText("$out.sha256", "$hash  $(Split-Path $out -Leaf)`n", [Text.Encoding]::ASCII)
 Write-Output "Verified $out"
 Write-Output "Public signing fingerprint $fingerprint"
