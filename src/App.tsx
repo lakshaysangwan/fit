@@ -21,6 +21,7 @@ import { EditWorkout } from "./pages/EditWorkout";
 import { History } from "./pages/History";
 import { Progress } from "./pages/Progress";
 import { RoutineEditor } from "./pages/RoutineEditor";
+import { Routines } from "./pages/Routines";
 import { Running } from "./pages/Running";
 import { Settings } from "./pages/Settings";
 import { Today } from "./pages/Today";
@@ -106,6 +107,7 @@ const router = createBrowserRouter([
           { path: "/week/start", element: <WeekStart /> },
           { path: "/week/start/:id", element: <WeekPreview /> },
           { path: "/workout", element: <WorkoutPage /> },
+          { path: "/routines", element: <Routines /> },
           { path: "/routines/:id", element: <RoutineEditor /> },
           { path: "/history", element: <History />, children: [{ path: ":id", element: <WorkoutDetail /> }] },
           { path: "/history/:id/edit", element: <EditWorkout /> },

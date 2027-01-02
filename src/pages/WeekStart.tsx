@@ -164,7 +164,7 @@ function DraftWeek({ template }: { template: WeekTemplate }) {
   };
   return (
     <>
-      <Section title={planned.length === 1 ? "The workout" : "The workouts"}>
+      <Section title={planned.length === 1 ? "The routine" : "The routines"}>
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1, gridTemplateColumns: { xs: "minmax(0, 1fr)", [WIDE]: "repeat(3, minmax(0, 1fr))" } }}>
           {planned.map(({ id, name, items }) => (
             <Card key={id} component="li" sx={{ p: 2 }}>

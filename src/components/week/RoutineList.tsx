@@ -1,27 +1,26 @@
 import AddIcon from "@mui/icons-material/AddRounded";
 import RunIcon from "@mui/icons-material/DirectionsRunRounded";
+import ChevronIcon from "@mui/icons-material/ChevronRightRounded";
 import ExpandIcon from "@mui/icons-material/ExpandMoreRounded";
 import WorkoutIcon from "@mui/icons-material/FitnessCenterRounded";
-import MoreIcon from "@mui/icons-material/MoreVertRounded";
+import ListIcon from "@mui/icons-material/FormatListBulletedRounded";
 import PlayIcon from "@mui/icons-material/PlayArrowRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import IconButton from "@mui/material/IconButton";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
 import { Group } from "@/components/Group";
+import { RoutineMenu } from "@/components/RoutineMenu";
 import { formatAgo } from "@/lib/dates";
-import { useMenu } from "@/lib/hooks";
 import { useNotify } from "@/lib/notify";
 import { useStartWorkout } from "@/lib/start";
 import { useStore } from "@/lib/store";
 import type { Saved } from "@/lib/training";
 import { rowAction } from "@/theme";
+import { ROUTINES_PATH } from "./layout";
 import { exerciseCount } from "./TodayCards";
 
 const FROM_TODAY = { from: "/" };
@@ -87,6 +86,11 @@ export function RoutineList({ skip, without }: ListProps) {
           <AddIcon fontSize="small" /> New routine
         </Button>
       </Box>
+      <ButtonBase component={Link} to={ROUTINES_PATH} sx={{ ...rowAction, minHeight: 52, gap: 1, justifyContent: "flex-start", textAlign: "left", fontWeight: 600 }}>
+        <ListIcon fontSize="small" sx={{ color: "primary.main" }} />
+        All routines
+        <ChevronIcon sx={{ ml: "auto", color: "text.secondary" }} />
+      </ButtonBase>
     </Box>
   );
 }
@@ -119,39 +123,11 @@ function RoutineRow({ routine }: { routine: Saved<Routine> }) {
             {routine.name}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {lastAt ? `Last done ${formatAgo(lastAt)}` : exerciseCount(routine.items.length)}
+            {exerciseCount(routine.items.length)}{lastAt && ` · last done ${formatAgo(lastAt)}`}
           </Typography>
         </Box>
       </ButtonBase>
-      <RoutineMenu routine={routine} />
+      <RoutineMenu routine={routine} from="/" />
     </Box>
-  );
-}
-
-function RoutineMenu({ routine }: { routine: Saved<Routine> }) {
-  const { change } = useStore();
-  const notify = useNotify();
-  const menu = useMenu(`routine-${routine.id}`);
-  const remove = () => {
-    const { id, ...data } = routine;
-    menu.hide();
-    void change("routine", id, () => null);
-    notify(`${routine.name} deleted`, () => void change("routine", id, () => data));
-  };
-  return (
-    <>
-      <IconButton aria-label={`More for ${routine.name}`} aria-haspopup="menu" onClick={menu.show}>
-        <MoreIcon />
-      </IconButton>
-      <Menu anchorEl={menu.anchor} open={menu.open} onClose={menu.hide}>
-        {/* Replaces the menu's own step in the history, so that going back does not open it again. */}
-        <MenuItem component={Link} to={`/routines/${routine.id}`} state={FROM_TODAY} replace>
-          Edit
-        </MenuItem>
-        <MenuItem onClick={remove} sx={{ color: "error.main" }}>
-          Delete
-        </MenuItem>
-      </Menu>
-    </>
   );
 }

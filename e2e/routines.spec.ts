@@ -173,3 +173,37 @@ test("a routine that is gone says so", async ({ page }) => {
   await page.goto("/routines/nothing-here");
   await expect(heading(page, "This routine was deleted")).toBeVisible();
 });
+
+test("the page with all routines is reached from Week and Today, and makes, edits and deletes them", async ({ page }) => {
+  await member(page, [PUSH]);
+  await page.goto("/week");
+  await page.getByRole("link", { name: "Routines", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Routines" })).toBeVisible();
+  const list = page.getByRole("list", { name: "Your routines" });
+  await expect(list.getByRole("link", { name: /^Push/ })).toContainText("4 exercises");
+
+  await list.getByRole("link", { name: /^Push/ }).click();
+  await page.getByLabel("Name").fill("Push day");
+  await button(page, "Done").click();
+  await expect(page).toHaveURL(/\/routines$/);
+  await expect(list.getByRole("link", { name: /^Push day/ })).toBeVisible();
+
+  await page.getByRole("link", { name: "New routine" }).click();
+  await page.getByLabel("Name").fill("Core");
+  await button(page, "Add exercises").click();
+  await page.getByPlaceholder(/Search/).fill("plank");
+  await page.getByRole("dialog").getByRole("button", { name: /^Plank/ }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Add 1/ }).click();
+  await button(page, "Done").click();
+  await expect(list.getByRole("link", { name: /^Core/ })).toContainText("1 exercise");
+
+  await button(page, "More for Core").click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await button(page, "Undo").click();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "All routines" }).click();
+  await expect(page).toHaveURL(/\/routines$/);
+});

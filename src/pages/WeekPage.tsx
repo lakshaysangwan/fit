@@ -1,4 +1,5 @@
 import MoreIcon from "@mui/icons-material/MoreVertRounded";
+import RoutinesIcon from "@mui/icons-material/FormatListBulletedRounded";
 import TemplatesIcon from "@mui/icons-material/ViewWeekOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -15,7 +16,7 @@ import { Page } from "@/components/Page";
 import { RoutinePicker } from "@/components/week/AddRoutine";
 import { GoalQuestion } from "@/components/week/Goals";
 import { OpenSessions } from "@/components/week/CatchUp";
-import { BUILD_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
+import { BUILD_PATH, ROUTINES_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
 import { exerciseCount } from "@/components/week/TodayCards";
 import { menuButtonId } from "@/components/week/SessionBlock";
 import { WeekBoard } from "@/components/week/WeekBoard";
@@ -42,7 +43,7 @@ export function WeekPage() {
   useTitleFocus(view);
   if (view === "setup") {
     return (
-      <Page title="Your week" maxWidth={900}>
+      <Page title="Your week" maxWidth={900} action={<ToRoutines />}>
         <GoalQuestion title="Plan your week" />
       </Page>
     );
@@ -53,23 +54,25 @@ export function WeekPage() {
       subtitle={scope === "this" ? weekRange(now) : "Repeating schedule"}
       back={view === "building" ? WEEK_PATH : undefined}
       maxWidth={MAX_WIDTH}
-      action={
-        view === "week" && (
-          <Button variant="outlined" startIcon={<TemplatesIcon />} component={Link} to={START_PATH} sx={{ px: 1.5 }}>
-            Templates
-          </Button>
-        )
-      }
+      action={<ToRoutines />}
     >
       {hasPlan && <WeekScope editor={editor} onChange={setScope} />}
       <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>
         {explain(editor)}
-        <Box component="span" sx={{ display: "none", "@media (pointer: coarse)": { display: "inline" } }}> Hold a workout to drag it to another day.</Box>
+        <Box component="span" sx={{ display: "none", "@media (pointer: coarse)": { display: "inline" } }}> Hold a routine to drag it to another day.</Box>
       </Typography>
       {scope === "this" && <OpenSessions />}
       <EditableWeek editor={editor} />
       <WeekActions editor={editor} onRemoved={() => setScope("this")} />
     </Page>
+  );
+}
+
+function ToRoutines() {
+  return (
+    <Button variant="outlined" startIcon={<RoutinesIcon />} component={Link} to={ROUTINES_PATH} sx={{ px: 1.5 }}>
+      Routines
+    </Button>
   );
 }
 
@@ -121,7 +124,7 @@ function WeekScope({ editor: { scope, agenda }, onChange }: { editor: WeekEditor
 /** Says which week is being changed and what that does to the other one. */
 function explain({ scope, hasPlan, week }: WeekEditor): string {
   const hasOwnOrder = !followsPlan(week);
-  if (!hasPlan) return "Add a workout to each training day. Leave rest days empty.";
+  if (!hasPlan) return "Add a routine to each training day. Leave rest days empty.";
   if (scope === "this") return hasOwnOrder ? "Your changes apply this week only. Your regular plan resumes on Monday." : "Schedule changes here apply to this week only.";
   if (hasOwnOrder) return "Your regular plan repeats from Monday. This week keeps its changes.";
   return "Schedule changes start today and repeat every week.";
@@ -244,6 +247,9 @@ function WeekActions({ editor, onRemoved }: { editor: WeekEditor; onRemoved(): v
       {hasPlan && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
           {!followsPlan(week) && <Button variant="outlined" onClick={() => void savePlan(backToPlan(sources, now), "This week is your normal week again")}>Use my normal week now</Button>}
+          <Button variant="outlined" startIcon={<TemplatesIcon />} component={Link} to={START_PATH}>
+            Templates
+          </Button>
           <Button variant="outlined" color="error" onClick={question.show}>Clear my week</Button>
         </Box>
       )}

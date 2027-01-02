@@ -11,12 +11,14 @@ import Typography from "@mui/material/Typography";
 import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
+import { RoutineBadge } from "@/components/RoutineBadge";
 import { useStore } from "@/lib/store";
 import { isAlreadyOn, type Days } from "@/lib/week";
 import { alreadyOnText, dayName } from "@/lib/weekText";
 import { ownVersion, READY_ROUTINES, type RoutineTemplate } from "@/lib/templates";
 import type { Saved } from "@/lib/training";
 import { useReason } from "./Reason";
+import { exerciseCount } from "./TodayCards";
 
 interface PickerProps {
   open: boolean;
@@ -41,7 +43,7 @@ export function RoutinePicker({ open, day, days, from, onPick, onPickReady, onNe
   /** A ready-made routine is the same one when a routine of that name is there, also one that was emptied. */
   const isReadyOn = (name: string) => onDay.some((routine) => routine.name.trim().toLowerCase() === name.toLowerCase());
   const taken = (name: string, isOn: boolean) => (isOn ? { note: `Already on ${dayName(day)}`, explain: () => tell(alreadyOnText(name, day, "add")) } : undefined);
-  const exercises = (ids: string[]) => ids.map((id) => exerciseOf(id).name).join(", ") || "No exercises yet";
+  const exercises = (ids: string[]) => [exerciseCount(ids.length), ...(ids.length ? [ids.map((id) => exerciseOf(id).name).join(", ")] : [])].join(" · ");
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="routine-picker-title">
       <DialogTitle id="routine-picker-title">Add to {dayName(day)}</DialogTitle>
@@ -103,8 +105,9 @@ function PickRow({ name, detail, taken, onPick }: RowProps) {
         component="button"
         aria-disabled={taken ? true : undefined}
         onClick={taken?.explain ?? onPick}
-        sx={{ width: "100%", minHeight: 56, px: 2, border: 0, bgcolor: "transparent", color: taken ? "text.secondary" : "inherit", textAlign: "left" }}
+        sx={{ width: "100%", minHeight: 64, gap: 1.5, px: 2, border: 0, bgcolor: "transparent", color: taken ? "text.secondary" : "inherit", textAlign: "left" }}
       >
+        <RoutineBadge quiet={!!taken} />
         <ListItemText primary={name} secondary={taken?.note ?? detail} slotProps={{ primary: { sx: { fontWeight: taken ? 400 : 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
       </ListItemButton>
     </li>
