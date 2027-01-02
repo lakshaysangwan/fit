@@ -27,12 +27,7 @@ const ADVANCE = "UPDATE users SET rev = rev + ?2 WHERE id = ?1";
 export const syncRoutes = new Hono<AppEnv>()
   .use(requireUser)
   .use(async (c, next) => {
-    const userId = c.get("user").id;
-    const expected = c.req.query("userId");
-    if (expected !== undefined && expected !== userId) {
-      throw apiError(409, "The signed-in account changed", { code: "account_changed" });
-    }
-    await rateLimit(c, "RL_SYNC", `sync:user:${userId}`);
+    await rateLimit(c, "RL_SYNC", `sync:user:${c.get("user").id}`);
     await next();
   })
 

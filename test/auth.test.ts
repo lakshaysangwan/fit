@@ -356,6 +356,17 @@ describe("password reset", () => {
 });
 
 describe("deleting an account", () => {
+  it("rejects account actions from a tab whose cookie now belongs to someone else", async () => {
+    const first = await member();
+    const { cookie } = await member();
+    const { id } = (await api("GET", "/auth/me", { cookie: first.cookie })).body.user;
+    for (const action of ["logout", "delete-account"]) {
+      const result = await api("POST", `/auth/${action}?userId=${id}`, { cookie, body: { password: PASSWORD } });
+      expect([result.status, result.body.code]).toEqual([409, "account_changed"]);
+      expect(result.headers.get("set-cookie")).toBeNull();
+    }
+    expect((await api("GET", "/auth/me", { cookie })).status).toBe(200);
+  });
   it("needs the password, then removes everything", async () => {
     const { email, cookie } = await member();
     await api("POST", "/sync", {

@@ -218,7 +218,7 @@ function AccountSection() {
 
   const signOut = async () => {
     try {
-      await api("POST", "/auth/logout");
+      await api("POST", `/auth/logout?userId=${encodeURIComponent(user.id)}`);
       await Promise.all([signedOut(), db.delete()]);
     } catch (err) {
       confirm.hide();
@@ -265,7 +265,7 @@ function DeleteAccountForm({ onClose }: { onClose(): void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      await api("POST", "/auth/delete-account", { password });
+      await api("POST", `/auth/delete-account?userId=${encodeURIComponent(db.userId)}`, { password });
       await Promise.all([signedOut("deleted"), db.delete()]);
     } catch (err) {
       setError(err instanceof ApiError ? (err.fields.password ?? err.message) : (err as Error).message);

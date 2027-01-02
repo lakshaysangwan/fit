@@ -35,12 +35,13 @@ export async function createSession(c: Context<AppEnv>, userId: string): Promise
 }
 
 export async function endSession(c: Context<AppEnv>): Promise<void> {
+  if (c.req.query("userId") !== undefined) await readSession(c, false);
   const token = getCookie(c, cookieName(c));
   if (token) await getDb(c.env).delete(sessions).where(eq(sessions.id, await sha256Hex(token)));
   deleteCookie(c, cookieName(c), cookieOptions(c));
 }
 
-async function readSession(c: Context<AppEnv>): Promise<UserRow | null> {
+async function readSession(c: Context<AppEnv>, renew = true): Promise<UserRow | null> {
   const token = getCookie(c, cookieName(c));
   if (!token) return null;
   const db = getDb(c.env);
@@ -53,7 +54,11 @@ async function readSession(c: Context<AppEnv>): Promise<UserRow | null> {
     .where(and(eq(sessions.id, id), gt(sessions.expiresAt, now)))
     .get();
   if (!row) return null;
-  if (row.expiresAt - now < RENEW_WHEN_LEFT_MS) {
+  const expected = c.req.query("userId");
+  if (expected !== undefined && expected !== row.user.id) {
+    throw apiError(409, "The signed-in account changed", { code: "account_changed" });
+  }
+  if (renew && row.expiresAt - now < RENEW_WHEN_LEFT_MS) {
     await db.update(sessions).set({ expiresAt: now + SESSION_TTL_MS }).where(eq(sessions.id, id));
     writeCookie(c, token);
   }
