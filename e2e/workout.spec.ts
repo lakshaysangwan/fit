@@ -565,7 +565,7 @@ test("a run says where it is, can be switched until a part is logged, and starts
   await log(page, "run");
   await expect(place).toHaveCount(0);
   await finish(page);
-  await expect(page.getByText("Run (Treadmill)").first()).toBeVisible();
+  await expect(page.getByText("Run (Treadmill)").filter({ visible: true }).first()).toBeVisible();
   await page.goto("/");
   await button(page, "Log a run").click();
   await expect(place.getByRole("button", { name: "Treadmill" })).toHaveAttribute("aria-pressed", "true");

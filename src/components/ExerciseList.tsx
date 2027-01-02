@@ -94,7 +94,7 @@ export function ExerciseList({ log, onSelect }: { log: WorkoutLog; onSelect(): v
           }
         />
       ) : (
-        <Box sx={{ flexShrink: 0, display: "flex", flexWrap: "wrap", gap: 1, "& > *": { flex: "1 1 9.5rem" } }}>
+        <Box sx={{ flexShrink: 0, display: "flex", flexWrap: "wrap", gap: 1, "& > .MuiButton-root": { flex: "1 1 9.5rem", px: 0.5 } }}>
           <Button color="inherit" size="large" startIcon={<AddIcon />} onClick={picker.show}>
             Add exercise
           </Button>

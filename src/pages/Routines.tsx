@@ -26,7 +26,8 @@ export function Routines() {
     </Button>
   );
   return (
-    <Page title="Routines" subtitle="A routine is a list of exercises you do in one workout." back={WEEK_PATH} action={routines.length > 0 && add}>
+    <Page title="Routines" back={WEEK_PATH} action={routines.length > 0 && add}>
+      <Typography sx={{ color: "text.secondary" }}>A routine is a list of exercises you do in one workout.</Typography>
       {routines.length > 0 ? (
         <Group label="Your routines">
           {routines.map((routine) => (
