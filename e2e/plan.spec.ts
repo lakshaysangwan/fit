@@ -450,6 +450,21 @@ test("a routine goes on a day only once, and the picker and the move say why", a
   }
 });
 
+test("own and ready-made routines are apart, own ones first, and a ready-made one goes on a day once too", async ({ page }) => {
+  await member(page, [routineRecord("push", "Push", [[BENCH, 1]]), { ...routineRecord("legs", "Legs", []), updatedAt: BEFORE }, plan(["legs"])]);
+  await open(page, "/week", at(MON));
+  await page.getByRole("button", { name: "Add to Tuesday" }).click();
+  const picker = page.getByRole("dialog", { name: "Add to Tuesday" });
+  await expect(picker.getByRole("heading", { level: 3 })).toHaveText(["Your routines", "Ready-made routines"]);
+  await expect(picker.getByRole("region", { name: "Your routines" }).getByRole("button", { name: /^Push/ })).toBeVisible();
+  await expect(picker.getByRole("region", { name: "Ready-made routines" }).getByRole("button", { name: /^Push/ })).toHaveCount(0);
+  await picker.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "More for Legs on Monday" }).click();
+  await page.getByRole("menuitem", { name: "Add another on Monday" }).click();
+  // The ready-made Legs would be a second Legs on the same day.
+  await expect(page.getByRole("region", { name: "Ready-made routines" }).getByRole("button", { name: /^Legs/ })).toHaveAttribute("aria-disabled", "true");
+});
+
 test("a week that holds a routine twice on a day still opens, and one of them can go", async ({ page }) => {
   await member(page, [...ROUTINES, plan(["push", "push"])]);
   await open(page, "/week?scope=every", at(MON));

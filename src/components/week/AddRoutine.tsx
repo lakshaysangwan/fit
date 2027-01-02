@@ -9,7 +9,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
 import { Section } from "@/components/Page";
@@ -48,7 +48,7 @@ export function RoutinePicker({ open, day, days, from, onPick, onPickReady, onNe
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="routine-picker-title">
       <DialogTitle id="routine-picker-title">Add to {dayName(day)}</DialogTitle>
-      <DialogContent sx={{ px: 1.5 }}>
+      <DialogContent sx={{ px: 2 }}>
         {routines.length > 0 && (
           <PickList title="Your routines">
             {routines.map((routine) => (
@@ -57,7 +57,7 @@ export function RoutinePicker({ open, day, days, from, onPick, onPickReady, onNe
           </PickList>
         )}
         {ready.length > 0 && (
-          <PickList title="Ready-made">
+          <PickList title="Ready-made routines">
             {ready.map((routine) => (
               <PickRow key={routine.name} name={routine.name} detail={exercises(routine.items.map(([id]) => id))} taken={taken(routine.name, isReadyOn(routine.name))} onPick={() => onPickReady(routine)} />
             ))}
@@ -76,13 +76,15 @@ export function RoutinePicker({ open, day, days, from, onPick, onPickReady, onNe
   );
 }
 
+/** Each kind of routine in a box of its own, so that nobody takes a ready-made one for theirs. */
 function PickList({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <Box component="section" sx={{ "& + &": { mt: 2 } }}>
-      <Typography variant="body2" component="h3" sx={{ px: 1.5, fontWeight: 600, color: "text.secondary" }}>
+    <Box component="section" aria-labelledby={id} sx={{ border: 1, borderColor: "surface.outlineStrong", borderRadius: 4, overflow: "hidden", "& + &": { mt: 2 } }}>
+      <Typography id={id} component="h3" sx={{ px: 2, py: 1.25, fontWeight: 700, bgcolor: "surface.control", borderBottom: 1, borderColor: "surface.outlineStrong" }}>
         {title}
       </Typography>
-      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, "& > li + li": { borderTop: 1, borderColor: "divider" } }}>
         {children}
       </Box>
     </Box>
@@ -104,7 +106,7 @@ function PickRow({ name, detail, taken, onPick }: RowProps) {
         component="button"
         aria-disabled={taken ? true : undefined}
         onClick={taken?.explain ?? onPick}
-        sx={{ width: "100%", minHeight: 56, px: 1.5, border: 0, bgcolor: "transparent", color: taken ? "text.secondary" : "inherit", textAlign: "left" }}
+        sx={{ width: "100%", minHeight: 56, px: 2, border: 0, bgcolor: "transparent", color: taken ? "text.secondary" : "inherit", textAlign: "left" }}
       >
         <ListItemText primary={name} secondary={taken?.note ?? detail} slotProps={{ primary: { sx: { fontWeight: taken ? 400 : 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
       </ListItemButton>
