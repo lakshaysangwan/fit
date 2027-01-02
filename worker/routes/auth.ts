@@ -15,6 +15,7 @@ import type { AppEnv } from "../types";
 
 const BAD_LOGIN = "Email or password is incorrect";
 const EMAIL_TAKEN = "You already have an account with this email. Sign in instead.";
+const ADDRESS_LOCKED = "Too many wrong passwords for this address. Wait an hour, or choose Forgot password to set a new one.";
 const TOO_MANY_PASSWORDS = "Too many wrong passwords for this address on this network. Wait an hour, or choose Forgot password to set a new one.";
 /** One answer for unknown, used and expired links alike. */
 const BAD_LINK = "This link has expired or was already used.";
@@ -139,12 +140,21 @@ export const authRoutes = new Hono<AppEnv>()
     const { email, password } = await readJson(c, loginSchema);
     await limitByEmail(c, "login", email);
     const db = getDb(c.env);
-    const address = `${await sha256Hex(email)}:${await networkHash(c)}`;
-    if (await isSpent(db, "wrongPasswords", address)) throw tooMany(TOO_MANY_PASSWORDS, HOUR_SECONDS);
+    const address = await sha256Hex(email);
+    const addressOnNetwork = `${address}:${await networkHash(c)}`;
+    const [addressLocked, networkLocked] = await Promise.all([
+      isSpent(db, "wrongPasswordsPerAddress", address),
+      isSpent(db, "wrongPasswords", addressOnNetwork),
+    ]);
+    if (addressLocked || networkLocked) throw tooMany(addressLocked ? ADDRESS_LOCKED : TOO_MANY_PASSWORDS, HOUR_SECONDS);
     const user = await db.select().from(users).where(eq(users.email, email)).get();
     const isRight = user ? await verifyPassword(password, user.passwordHash) : await verifyNothing(password);
     if (!user || !isRight) {
-      await spendIf(db, "wrongPasswords", address);
+      const [overall, network] = await db.batch([
+        spendIf(db, "wrongPasswordsPerAddress", address),
+        spendIf(db, "wrongPasswords", addressOnNetwork),
+      ]);
+      if (!overall.length || !network.length) throw tooMany(overall.length ? TOO_MANY_PASSWORDS : ADDRESS_LOCKED, HOUR_SECONDS);
       throw apiError(401, BAD_LOGIN);
     }
     if (user.emailVerifiedAt === null) {

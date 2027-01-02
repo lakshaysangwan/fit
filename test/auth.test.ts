@@ -241,6 +241,22 @@ describe("login", () => {
     expect(statuses).toContain(429);
   });
 
+  it("counts wrong passwords across networks and clears both limits on reset", async () => {
+    const { email } = await member();
+    const address = await sha256Hex(email);
+    const overall = `wrongPasswordsPerAddress:${address}`;
+    const network = `wrongPasswords:${address}:${await sha256Hex("network:203.0.113.84")}`;
+    await useUp(overall, 99);
+    const headers = { "cf-connecting-ip": "203.0.113.84" };
+    expect((await api("POST", "/auth/login", { body: { email, password: "guess" }, headers })).status).toBe(401);
+    expect((await login(email)).status).toBe(429);
+    await useUp(network, 20);
+    await api("POST", "/auth/forgot", { body: { email } });
+    expect((await api("POST", "/auth/reset", { body: { token: await tokenFor(email, "reset"), password: "a brand new password" } })).status).toBe(200);
+    expect((await api("POST", "/auth/login", { body: { email, password: "a brand new password" }, headers })).status).toBe(200);
+    expect(await env.DB.prepare("SELECT key FROM counters WHERE key IN (?, ?)").bind(overall, network).first()).toBeNull();
+  });
+
   it("locks an address only on the network with too many wrong guesses and clears it after reset", async () => {
     const { email } = await member();
     const stranger = newEmail();

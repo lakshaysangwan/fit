@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, gte, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db";
 import { counters } from "../db/schema";
 
@@ -22,6 +22,7 @@ const LIMITS = {
   resetEmailsPerNetwork: { max: 3, windowMs: DAY_MS },
   /** Counted for the address and the network, even when the account does not exist. */
   wrongPasswords: { max: 20, windowMs: HOUR_MS },
+  wrongPasswordsPerAddress: { max: 100, windowMs: HOUR_MS },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 
@@ -60,6 +61,9 @@ export async function isSpent(db: Db, name: LimitName, who = WHOLE_APP): Promise
 /** The prefix is a hexadecimal email hash. Reset clears the account's failures across networks. */
 export function forgivePasswords(db: Db, addressHash: string) {
   const prefix = keyOf("wrongPasswords", addressHash);
-  return db.delete(counters).where(and(gte(counters.key, prefix + ":"), lt(counters.key, prefix + ";")));
+  return db.delete(counters).where(or(
+    eq(counters.key, keyOf("wrongPasswordsPerAddress", addressHash)),
+    and(gte(counters.key, prefix + ":"), lt(counters.key, prefix + ";")),
+  ));
 }
 export const deleteOldCounters = (db: Db) => db.delete(counters).where(lt(counters.resetsAt, Date.now()));
