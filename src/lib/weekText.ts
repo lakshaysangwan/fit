@@ -63,6 +63,9 @@ export function dayText(days: Days, day: number, nameOf: NameOf): string {
   return isDayFull(days, day) ? `full, has ${listNames(names)}` : `has ${listNames(names)}`;
 }
 
+/** Why a routine cannot go on a day: "Push is already on Monday. You can add it to another day." */
+export const alreadyOnText = (name: string, day: number, verb: "add" | "move") => `${name} is already on ${dayName(day)}. You can ${verb} it to another day.`;
+
 /** "Push moved to Thursday. Thursday now has Pull and Push." */
 export function movedText(days: Days, { day, index }: Place, nameOf: NameOf): string {
   const ids = days[day] ?? [];

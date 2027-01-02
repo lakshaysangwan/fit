@@ -227,14 +227,23 @@ export const skipMissed = ({ sessions }: Week): Days => toDays(sessions.filter((
 
 export const isDayFull = (days: Days, day: number) => (days[day]?.length ?? 0) >= MAX_SESSIONS_PER_DAY;
 
-/** Adds a session, at the end of the day unless a place is given. A full day stays as it is. */
+/**
+ * Whether this routine is on that day already. A routine goes once on a day; older weeks can still hold one twice, and
+ * then each of the two can stay, change places or leave.
+ */
+export const isAlreadyOn = (days: Days, routineId: string, from: Place | null, day: number) => from?.day !== day && !!days[day]?.includes(routineId);
+
+const insert = (days: Days, routineId: string, { day, index }: Place): Days => days.map((ids, i) => (i === day ? [...ids.slice(0, index), routineId, ...ids.slice(index)] : ids));
+
+/** Adds a session, at the end of the day unless a place is given. A full day stays as it is, and so does one that has the routine. */
 export function addSession(days: Days, routineId: string, day: number, index = MAX_SESSIONS_PER_DAY): Days {
-  if (isDayFull(days, day)) return days;
-  return days.map((ids, i) => (i === day ? [...ids.slice(0, index), routineId, ...ids.slice(index)] : ids));
+  return isDayFull(days, day) || isAlreadyOn(days, routineId, null, day) ? days : insert(days, routineId, { day, index });
 }
 
-/** Whether a session can go to this day. It can always stay on its own day. */
+/** Whether a day has room for a session. It can always stay on its own day. */
 export const hasRoomFor = (days: Days, from: Place | null, day: number) => from?.day === day || !isDayFull(days, day);
+/** Whether this session can go to this day. */
+export const canGoTo = (days: Days, routineId: string, from: Place | null, day: number) => hasRoomFor(days, from, day) && !isAlreadyOn(days, routineId, from, day);
 
 export function removeSession(days: Days, { day, index }: Place): Days {
   return days.map((ids, i) => (i === day ? ids.filter((_, place) => place !== index) : ids));
@@ -249,9 +258,9 @@ export const landingPlace = (days: Days, from: Place | null, to: Place): Place =
   index: Math.min(to.index, (days[to.day]?.length ?? 0) - (from?.day === to.day ? 1 : 0)),
 });
 
-/** Moves a session so that it ends up at `to`. Nothing changes when there is no such session or day, or the day is full. */
+/** Moves a session so that it ends up at `to`. Nothing changes when there is no such session or day, or the day cannot take it. */
 export function moveSession(days: Days, from: Place, to: Place): Days {
   const routineId = days[from.day]?.[from.index];
-  if (routineId === undefined || !days[to.day] || (from.day !== to.day && isDayFull(days, to.day))) return days;
-  return addSession(removeSession(days, from), routineId, to.day, to.index);
+  if (routineId === undefined || !days[to.day] || !canGoTo(days, routineId, from, to.day)) return days;
+  return insert(removeSession(days, from), routineId, to);
 }

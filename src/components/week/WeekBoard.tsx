@@ -107,10 +107,10 @@ function useMover(days: Days, onMove: BoardProps["onMove"]) {
 function MoveDialog({ mover, days, today, nameOf, canRepeat }: Pick<BoardProps, "days" | "today" | "nameOf" | "canRepeat"> & { mover: ReturnType<typeof useMover> }) {
   const [everyWeek, setEveryWeek] = useState(false);
   const { place } = mover;
-  // The name from when the dialog opened: the session is somewhere else while the dialog closes.
-  const [name, setName] = useState("");
-  const current = place && mover.isOpen ? nameOf(days[place.day]?.[place.index] ?? "") : name;
-  if (current !== name) setName(current);
+  // The routine from when the dialog opened: the session is somewhere else while the dialog closes.
+  const [routineId, setRoutineId] = useState("");
+  const currentId = place && mover.isOpen ? (days[place.day]?.[place.index] ?? "") : routineId;
+  if (currentId !== routineId) setRoutineId(currentId);
   const offersRepeat = !!place && !!canRepeat?.(place);
   const choose = (day: number) => {
     mover.close();
@@ -121,7 +121,7 @@ function MoveDialog({ mover, days, today, nameOf, canRepeat }: Pick<BoardProps, 
     mover.gone();
   };
   return (
-    <DayDialog open={mover.isOpen} title={`Move ${name} to`} days={days} from={place} firstDay={today ?? 0} today={today} nameOf={nameOf} onChoose={choose} onClose={mover.close} onExited={gone}>
+    <DayDialog open={mover.isOpen} title={`Move ${nameOf(routineId)} to`} days={days} routineId={routineId} from={place} firstDay={today ?? 0} today={today} nameOf={nameOf} onChoose={choose} onClose={mover.close} onExited={gone}>
       {offersRepeat && <FormControlLabel control={<Checkbox checked={everyWeek} onChange={(event) => setEveryWeek(event.target.checked)} />} label="Do this every week" sx={{ minHeight: 48, mb: 0.5 }} />}
     </DayDialog>
   );

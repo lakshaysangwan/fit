@@ -191,7 +191,8 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
       </WeekBoard>
       <RoutinePicker
         open={picker.open && day !== null}
-        title={`Add to ${dayName(day ?? 0)}`}
+        day={day ?? 0}
+        days={days}
         from={pathOf(scope)}
         onPick={(r) => {
           picker.hide();
@@ -209,6 +210,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         open={dayPicker.open && routine !== null}
         title={`Add ${routine?.name} to`}
         days={days}
+        routineId={routine?.id ?? ""}
         from={null}
         firstDay={today ?? 0}
         today={today}

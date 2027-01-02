@@ -5,6 +5,7 @@ import { GOALS, hasRuns, onTreadmill, READY_ROUTINES, trainingDays, WEEK_CHOICES
 import { EMPTY_SET, type Saved } from "@/lib/training";
 import {
   addSession,
+  canGoTo,
   agendaOf,
   agendaOfPlan,
   catchUp,
@@ -486,6 +487,18 @@ describe("any week at all", () => {
       const kept = before.sessions.filter((s) => s.status !== "missed");
       expect(after.sessions.map((s) => `${key(s)} ${s.status}`)).toEqual(kept.map((s) => `${key(s)} ${s.status}`));
     }
+  });
+
+  it("puts a routine on a day only once by hand, and lets go of a double from before", () => {
+    const days = week("push | pull | push | pull+pull");
+    expect(addSession(days, "push", MON)).toBe(days);
+    expect(moveSession(days, { day: MON, index: 0 }, { day: WED, index: 0 })).toBe(days);
+    expect(moveSession(days, { day: THU, index: 1 }, { day: TUE, index: 0 })).toBe(days);
+    expect(canGoTo(days, "push", null, TUE)).toBe(true);
+    expect(canGoTo(days, "push", { day: MON, index: 0 }, MON)).toBe(true);
+    expect(moveSession(days, { day: THU, index: 0 }, { day: THU, index: 1 })).toEqual(days);
+    expect(moveSession(days, { day: THU, index: 0 }, { day: SAT, index: 0 })).toEqual(week("push | pull | push | pull | | pull"));
+    expect(removeSession(days, { day: THU, index: 0 })).toEqual(week("push | pull | push | pull"));
   });
 
   it("never changes its inputs when days are changed by hand", () => {

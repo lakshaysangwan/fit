@@ -14,14 +14,18 @@ import { Link } from "react-router";
 import type { Routine } from "@shared/schemas";
 import { Section } from "@/components/Page";
 import { useStore } from "@/lib/store";
+import { isAlreadyOn, type Days } from "@/lib/week";
+import { alreadyOnText, dayName } from "@/lib/weekText";
 import { ownVersion, READY_ROUTINES, type RoutineTemplate } from "@/lib/templates";
 import type { Saved } from "@/lib/training";
+import { useReason } from "./Reason";
 import type { Dragged } from "./WeekDnd";
 
 interface PickerProps {
   open: boolean;
-  /** For example "Add to Thursday". */
-  title: string;
+  day: number;
+  /** What is on each day already. */
+  days: Days;
   /** Where the routine editor leads back to. */
   from: string;
   onPick(routine: Saved<Routine>): void;
@@ -32,25 +36,30 @@ interface PickerProps {
 }
 
 /** Choosing what to do on a day: an own routine, a ready-made one, or a new one. */
-export function RoutinePicker({ open, title, from, onPick, onPickReady, onNew, onClose }: PickerProps) {
+export function RoutinePicker({ open, day, days, from, onPick, onPickReady, onNew, onClose }: PickerProps) {
   const { routines, exerciseOf } = useStore();
   const ready = READY_ROUTINES.filter(({ name }) => !ownVersion(name, routines));
+  const { tell, popup } = useReason("why-routine");
+  const onDay = routines.filter(({ id }) => isAlreadyOn(days, id, null, day));
+  /** A ready-made routine is the same one when a routine of that name is there, also one that was emptied. */
+  const isReadyOn = (name: string) => onDay.some((routine) => routine.name.trim().toLowerCase() === name.toLowerCase());
+  const taken = (name: string, isOn: boolean) => (isOn ? { note: `Already on ${dayName(day)}`, explain: () => tell(alreadyOnText(name, day, "add")) } : undefined);
   const exercises = (ids: string[]) => ids.map((id) => exerciseOf(id).name).join(", ") || "No exercises yet";
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="routine-picker-title">
-      <DialogTitle id="routine-picker-title">{title}</DialogTitle>
+      <DialogTitle id="routine-picker-title">Add to {dayName(day)}</DialogTitle>
       <DialogContent sx={{ px: 1.5 }}>
         {routines.length > 0 && (
           <PickList title="Your routines">
             {routines.map((routine) => (
-              <PickRow key={routine.id} name={routine.name} detail={exercises(routine.items.map((i) => i.exerciseId))} onPick={() => onPick(routine)} />
+              <PickRow key={routine.id} name={routine.name} detail={exercises(routine.items.map((i) => i.exerciseId))} taken={taken(routine.name, onDay.includes(routine))} onPick={() => onPick(routine)} />
             ))}
           </PickList>
         )}
         {ready.length > 0 && (
           <PickList title="Ready-made">
             {ready.map((routine) => (
-              <PickRow key={routine.name} name={routine.name} detail={exercises(routine.items.map(([id]) => id))} onPick={() => onPickReady(routine)} />
+              <PickRow key={routine.name} name={routine.name} detail={exercises(routine.items.map(([id]) => id))} taken={taken(routine.name, isReadyOn(routine.name))} onPick={() => onPickReady(routine)} />
             ))}
           </PickList>
         )}
@@ -62,6 +71,7 @@ export function RoutinePicker({ open, title, from, onPick, onPickReady, onNew, o
         </Button>
         <Button onClick={onClose}>Cancel</Button>
       </DialogActions>
+      {popup}
     </Dialog>
   );
 }
@@ -79,11 +89,24 @@ function PickList({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PickRow({ name, detail, onPick }: { name: string; detail: string; onPick(): void }) {
+interface RowProps {
+  name: string;
+  detail: string;
+  /** Set when the day has it already. The row then looks disabled, and a tap says why. */
+  taken?: { note: string; explain(): void };
+  onPick(): void;
+}
+
+function PickRow({ name, detail, taken, onPick }: RowProps) {
   return (
     <li>
-      <ListItemButton component="button" onClick={onPick} sx={{ width: "100%", px: 1.5, border: 0, bgcolor: "transparent", color: "inherit", textAlign: "left" }}>
-        <ListItemText primary={name} secondary={detail} slotProps={{ primary: { sx: { fontWeight: 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
+      <ListItemButton
+        component="button"
+        aria-disabled={taken ? true : undefined}
+        onClick={taken?.explain ?? onPick}
+        sx={{ width: "100%", minHeight: 56, px: 1.5, border: 0, bgcolor: "transparent", color: taken ? "text.secondary" : "inherit", textAlign: "left" }}
+      >
+        <ListItemText primary={name} secondary={taken?.note ?? detail} slotProps={{ primary: { sx: { fontWeight: taken ? 400 : 600, overflowWrap: "anywhere" } }, secondary: { noWrap: true } }} />
       </ListItemButton>
     </li>
   );

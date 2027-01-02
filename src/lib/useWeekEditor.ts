@@ -29,7 +29,10 @@ export function useWeekEditor(wanted: Scope) {
     const text = movedText(next, landingPlace(days, from, to), nameOf);
     const inPlan = everyWeek ? placeInPlan(week, from) : null;
     if (!inPlan) return save(next, text);
-    void savePlan(changeBoth(sources, next, moveSession(week.nextWeek, inPlan, endOf(to.day)), now), `${text} This is now so every week.`);
+    const everyNext = moveSession(week.nextWeek, inPlan, endOf(to.day));
+    // The normal week can have the routine on that day already, or no room for it.
+    if (everyNext === week.nextWeek) return save(next, `${text} This week only, because your normal ${dayName(to.day)} cannot take it.`);
+    void savePlan(changeBoth(sources, next, everyNext, now), `${text} This is now so every week.`);
   };
 
   const add = useCallback(

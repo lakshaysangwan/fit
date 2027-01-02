@@ -419,6 +419,46 @@ test("a second session can be added to a day from the menu of the first", async 
   await expect(page).toHaveURL(/\/week$/);
 });
 
+test("a routine goes on a day only once, and the picker and the move say why", async ({ page, isMobile }) => {
+  await member(page, [...ROUTINES, plan(["push"], [], ["push"], [], ["legs"])]);
+  for (const path of ["/week", "/week?scope=every"]) {
+    await open(page, path, at(MON));
+    await page.getByRole("button", { name: "More for Push on Monday" }).click();
+    await page.getByRole("menuitem", { name: "Add another on Monday" }).click();
+    const picker = page.getByRole("dialog", { name: "Add to Monday" });
+    const push = picker.getByRole("button", { name: /^Push/ });
+    await expect(push).toContainText("Already on Monday");
+    await expect(push).toHaveAttribute("aria-disabled", "true");
+    // Playwright waits for a button that is aria-disabled, and a person does not.
+    await push.click({ force: true });
+    const reason = page.getByRole("dialog", { name: "Push is already on Monday. You can add it to another day." });
+    await expect(reason).toBeVisible();
+    await page.goBack();
+    await expect(reason).toHaveCount(0);
+    await expect(picker).toBeVisible();
+    await picker.getByRole("button", { name: "Cancel" }).click();
+    await expect(picker).toHaveCount(0);
+
+    await askToMove(page, "Push", "Monday", isMobile);
+    await page.getByRole("dialog", { name: "Move Push to" }).getByRole("button", { name: /^Wednesday/ }).click({ force: true });
+    const why = page.getByRole("dialog", { name: "Push is already on Wednesday. You can move it to another day." });
+    await why.getByRole("button", { name: "OK" }).click();
+    await expect(why).toHaveCount(0);
+    await page.getByRole("dialog", { name: "Move Push to" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 3, name: "Push" })).toHaveCount(2);
+  }
+});
+
+test("a week that holds a routine twice on a day still opens, and one of them can go", async ({ page }) => {
+  await member(page, [...ROUTINES, plan(["push", "push"])]);
+  await open(page, "/week?scope=every", at(MON));
+  await expect(day(page, "Monday").getByRole("heading", { level: 3 })).toHaveText(["Push", "Push"]);
+  await page.getByRole("button", { name: "More for Push on Monday" }).last().click();
+  await page.getByRole("menuitem", { name: "Remove from every week" }).click();
+  await expect(day(page, "Monday").getByRole("heading", { level: 3 })).toHaveText(["Push"]);
+});
+
 test("another ready-made week keeps the routines that are already there", async ({ page }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week", at(MON));

@@ -20,7 +20,7 @@ import {
 import DragIcon from "@mui/icons-material/DragIndicatorRounded";
 import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
-import { hasRoomFor, type Days, type Place } from "@/lib/week";
+import { canGoTo, type Days, type Place } from "@/lib/week";
 import { dayName, dayText } from "@/lib/weekText";
 
 /** What is being dragged: a session, or a routine that is not in the week yet (`from` is null). */
@@ -68,8 +68,9 @@ const stepToDay: KeyboardCoordinateGetter = (event, { context: { active, over, c
 /** Whether something is being dragged that this day could take, and whether it is over this day now. */
 export function useDropState(days: Days, day: number, firstDay: number): { canDrop: boolean; isOver: boolean } {
   const { active, over } = useDndContext();
-  const from = active && draggedOf(active).from;
-  return { canDrop: day >= firstDay && hasRoomFor(days, from, day), isOver: !!active && placeOf(over)?.day === day };
+  const dragged = active && draggedOf(active);
+  const canTake = !dragged || canGoTo(days, dragged.routineId, dragged.from, day);
+  return { canDrop: day >= firstDay && canTake, isOver: !!active && placeOf(over)?.day === day };
 }
 
 interface Props {
