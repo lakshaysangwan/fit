@@ -1,6 +1,8 @@
 import { isNewer, parseVersion } from "@shared/version";
 
-const RELEASE_PAGE = "https://github.com/lakshaysangwan/fit/releases/tag/";
+const DOWNLOADS = "https://github.com/lakshaysangwan/fit/releases/download/";
+/** Every release carries the app under this name. */
+const APK = "Fit.apk";
 /** GitHub answers 60 questions an hour from one address, which people on the same network may share. */
 const CHECK_EVERY_MS = 3_600_000;
 
@@ -21,9 +23,9 @@ export interface ReleaseMemory {
 export function readRelease(answer: unknown): Release | null {
   const { tag_name: tag, draft, prerelease, assets } = (answer ?? {}) as Record<string, unknown>;
   if (typeof tag !== "string" || !parseVersion(tag) || draft !== false || prerelease !== false) return null;
-  const hasApp = Array.isArray(assets) && assets.some((asset: { name?: unknown } | null) => typeof asset?.name === "string" && asset.name.endsWith(".apk"));
+  const hasApp = Array.isArray(assets) && assets.some((asset: { name?: unknown } | null) => asset?.name === APK);
   // The address is put together here, so nothing in the answer can send anyone to another site.
-  return hasApp ? { version: tag.replace(/^v/, ""), url: RELEASE_PAGE + tag } : null;
+  return hasApp ? { version: tag.replace(/^v/, ""), url: `${DOWNLOADS}${tag}/${APK}` } : null;
 }
 
 /** At most once an hour. A clock that was set back does not stop the checks. */

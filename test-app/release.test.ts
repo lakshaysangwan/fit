@@ -21,10 +21,10 @@ describe("versions", () => {
 });
 
 describe("the latest release on GitHub", () => {
-  const answer = { tag_name: "v2.1.0", draft: false, prerelease: false, html_url: "https://example.com/", assets: [{ name: "Fit-2.1.0.apk" }] };
+  const answer = { tag_name: "v2.1.0", draft: false, prerelease: false, html_url: "https://example.com/", assets: [{ name: "Fit-2.1.0.apk" }, { name: "Fit.apk" }] };
 
-  it("is read into a version and a page on GitHub, whatever address it names", () => {
-    expect(readRelease(answer)).toEqual({ version: "2.1.0", url: "https://github.com/lakshaysangwan/fit/releases/tag/v2.1.0" });
+  it("is read into a version and a download from GitHub, whatever address it names", () => {
+    expect(readRelease(answer)).toEqual({ version: "2.1.0", url: "https://github.com/lakshaysangwan/fit/releases/download/v2.1.0/Fit.apk" });
   });
   it.each([
     ["a draft", { ...answer, draft: true }],
@@ -36,7 +36,7 @@ describe("the latest release on GitHub", () => {
     ["nothing", null],
   ])("ignores %s", (_name, body) => expect(readRelease(body)).toBeNull());
 
-  it("is looked up once a day, also after the clock was set back", () => {
+  it("is looked up once an hour, also after the clock was set back", () => {
     const now = 10 * 3_600_000;
     expect(isCheckDue(0, now)).toBe(true);
     expect(isCheckDue(now - 3_599_999, now)).toBe(false);
