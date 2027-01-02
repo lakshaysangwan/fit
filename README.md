@@ -94,3 +94,9 @@ It fits the free plans of Cloudflare and Resend. Limits on sign-up, sign-in and 
 ## Credits
 
 The exercise list comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.
+
+## Licence
+
+Copyright (C) 2027 Lakshay Sangwan
+
+Fit is free software under the [GNU Affero General Public License](LICENSE), version 3 or later. You may use, change and share it. If you share a changed version, or let people use one over a network, you must offer them its source code under the same licence.
