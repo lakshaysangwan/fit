@@ -67,7 +67,9 @@ export function RoutineList({ skip, without }: ListProps) {
         display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1,
         "& > .MuiButton-root": {
           flex: { xs: "1 1 5rem", sm: "0 1 auto" }, flexDirection: { xs: "column", sm: "row" },
-          justifyContent: { xs: "flex-start", sm: "center" }, px: { xs: 0, sm: 1.5 }, py: 1, gap: 0.75, color: "text.secondary",
+          justifyContent: { xs: "flex-start", sm: "center" }, px: { xs: 0.5, sm: 2 }, py: 1, gap: 0.75, color: "text.primary",
+          // Plainly buttons, but quieter than the filled one that starts the day.
+          border: 1, borderColor: "surface.outlineStrong", bgcolor: "background.paper", "& svg": { color: "primary.main" },
           fontSize: { xs: "0.8125rem", sm: "0.9375rem" }, lineHeight: 1.3,
         },
       }}>

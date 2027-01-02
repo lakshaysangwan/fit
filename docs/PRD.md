@@ -19,14 +19,15 @@ One person who trains with weights and does cardio, on an Android phone or an iP
 | log a set with last time's numbers already filled in | I am not typing between sets | A repeat set takes 1 tap. A changed weight takes 2. |
 | see today's workout clearly | I can log it without hunting for exercises | Today shows the full exercise table with grouped sets and previous numbers, and keeps other routines in a secondary disclosure. |
 | have a week of my own, from a template or built by me | I know what is due today | The Week tab offers ready-made weeks or seven empty days until there is a plan, then shows the schedule. Today shows the planned session with last time's numbers. |
-| fit in sessions I did not get to | two days off do not ruin the week | The Week tab shows missed sessions and lets me move, skip or place them by hand, for this week only or every week. |
+| fill my days without mix-ups | the week stays clear | Routines are added day by day, with own and ready-made ones in separate boxes. A routine goes on a day once, and a tap on one that is there says why. **Clear my week** asks first and can be undone. |
+| fit in sessions I did not get to | two days off do not ruin the week | The Week tab shows missed sessions and lets me move, skip or place them by hand, for this week only or every week. Days that were over before a plan arrived, also from a backup, never count as missed. |
 | log a weight by its plates | worn-off numbers do not stop me | Tapping the plates on the bar gives the weight. When even the plates are unreadable, only their number is logged. Plate sizes can be added or switched off. |
 | log runs whole or in parts | changing the treadmill speed is not a problem | A whole run takes distance, time and an optional top speed. Parts take a speed and a time, and add up to one run. |
 | log holds and bodyweight work properly | mixed training fits in one place | Each exercise asks only for what it needs. Pull-ups and the like can have added weight. |
 | use it with no signal | a basement gym does not matter | Sets are saved on the device at once and upload later, with nothing lost or duplicated. |
 | see totals for a period | I know how much I trained and ran | Totals by week, month, year and all time, for everything, for all running together and for each exercise, compared with the period before. |
 | see whether I am improving | I stay motivated | Each exercise has records and a chart. A new record is announced as it happens. |
-| fix mistakes easily | I trust the log | Anything logged can be edited, including its date. A forgotten workout can be added later. Anything removed can be undone. |
+| fix mistakes easily | I trust the log | Anything logged can be edited, including its date. A forgotten workout can be added later. Anything removed can be undone. Cancelling a workout that has exercises asks first. |
 | keep it private | it is my health data | Accounts need a confirmed email. Nobody can see anyone else's data. An account can be deleted completely. |
 | take my data out | I am never locked in | One button downloads a CSV. |
 | keep a copy of everything and put it back | a lost phone or a wrong tap costs me nothing | One file holds all records. Restoring shows what is new first, adds only that, and never changes what is there. |
