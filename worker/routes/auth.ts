@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { deleteAccountSchema, emailSchema, loginSchema, resendSchema, resetSchema, signupSchema, verifySchema } from "@shared/schemas";
 import { getDb, type Db } from "../db";
@@ -125,12 +125,20 @@ export const authRoutes = new Hono<AppEnv>()
       .where(and(eq(users.email, email), isNull(users.emailVerifiedAt)))
       .get();
     if (user) {
-      // Installed apps send only the email. Reuse the latest issued sign-up's password in that case.
-      const latest = await db.select({ passwordHash: emailTokens.passwordHash }).from(emailTokens)
-        .where(and(eq(emailTokens.userId, user.id), eq(emailTokens.purpose, "verify"), isNotNull(emailTokens.passwordHash)))
-        .orderBy(desc(emailTokens.createdAt), desc(emailTokens.id)).get();
-      const passwordHash = password ? await hashPassword(password) : latest?.passwordHash;
-      if (passwordHash) await sendVerifyLink(c, db, user.id, email, passwordHash);
+      if (password) {
+        await sendVerifyLink(c, db, user.id, email, await hashPassword(password));
+      } else {
+        // Installed apps send only the address. Ask the owner to choose a password if no single binding can be reused.
+        const bindings = await db.selectDistinct({ passwordHash: emailTokens.passwordHash }).from(emailTokens)
+          .where(and(eq(emailTokens.userId, user.id), eq(emailTokens.purpose, "verify"))).limit(2);
+        const binding = bindings.length === 1 && bindings[0]?.passwordHash;
+        if (binding) {
+          await sendVerifyLink(c, db, user.id, email, binding);
+        } else {
+          const token = await issueToken(db, user.id, "reset", await emailNetwork(c), null, true);
+          if (token) sendLater(c, email, emails.setup(c.env.APP_ORIGIN, token));
+        }
+      }
     }
     return c.json({ ok: true }, 202);
   })
@@ -195,7 +203,7 @@ export const authRoutes = new Hono<AppEnv>()
     const userId = await redeemResetToken(db, token);
     if (!userId) throw apiError(400, BAD_LINK);
     const [[user]] = await db.batch([
-      db.update(users).set({ passwordHash }).where(eq(users.id, userId)).returning({ email: users.email }),
+      db.update(users).set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${Date.now()})` }).where(eq(users.id, userId)).returning({ email: users.email }),
       db.delete(sessions).where(eq(sessions.userId, userId)),
     ]);
     // Someone else's guesses must not keep the owner out of the account they have just proved to be theirs.

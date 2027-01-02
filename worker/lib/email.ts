@@ -19,6 +19,16 @@ export const emails = {
     notYou: "Ignore this email. Without this step, the account cannot be used.",
     reason: `You got this email because someone signed up for ${APP_NAME} with this address.`,
   }),
+  setup: (origin: string, token: string): Email => ({
+    subject: `Finish setting up your ${APP_NAME} account`,
+    preview: "Choose a password and confirm your address.",
+    title: "Finish setting up your account",
+    intro: `Choose a password to confirm your email and sign in to ${APP_NAME}.`,
+    action: { label: "Choose a password", url: `${origin}/reset#${token}` },
+    expiry: "This link works for 1 hour.",
+    notYou: "Ignore this email if you did not ask for it.",
+    reason: `You got this email because someone asked for a new ${APP_NAME} confirmation link.`,
+  }),
   reset: (origin: string, token: string): Email => ({
     subject: `Reset your ${APP_NAME} password`,
     preview: "Choose a new password. The link works for 1 hour.",

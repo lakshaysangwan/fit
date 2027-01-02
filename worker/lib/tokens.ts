@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db";
 import { emailTokens, users } from "../db/schema";
 import { randomToken, sha256Hex } from "./crypto";
@@ -13,16 +13,20 @@ export const emailBudget = (purpose: TokenPurpose) => purpose === "verify" ? "si
 export const networkBudget = (purpose: TokenPurpose) => purpose === "verify" ? "signupEmailsPerNetwork" : "resetEmailsPerNetwork";
 
 /** Reserve a link and all of its email allowance together. An hourly refusal uses none of the daily allowance. */
-export async function issueToken(db: Db, userId: string, purpose: TokenPurpose, network: string | null, passwordHash: string | null = null): Promise<string | null> {
+export async function issueToken(db: Db, userId: string, purpose: TokenPurpose, network: string | null, passwordHash: string | null = null, setup = false): Promise<string | null> {
   const token = randomToken();
   const id = await sha256Hex(token);
   const now = Date.now();
   const mine = and(eq(emailTokens.userId, userId), eq(emailTokens.purpose, purpose));
-  const recent = db.select({ n: sql`count(*)` }).from(emailTokens).where(and(mine, gt(emailTokens.createdAt, now - HOUR_MS)));
+  const pending = purpose === "verify" || setup;
+  const recentPurpose = pending ? or(eq(emailTokens.purpose, "verify"), eq(emailTokens.purpose, "reset")) : eq(emailTokens.purpose, "reset");
+  const recent = db.select({ n: sql`count(*)` }).from(emailTokens)
+    .where(and(eq(emailTokens.userId, userId), recentPurpose, gt(emailTokens.createdAt, now - HOUR_MS)));
+  const budget = pending ? "verify" : "reset";
   const budgets = network === null ? [] : [
     { name: "emailsPerAccount", who: userId },
-    { name: networkBudget(purpose), who: network },
-    { name: emailBudget(purpose), who: undefined },
+    { name: networkBudget(budget), who: network },
+    { name: emailBudget(budget), who: undefined },
   ] as const;
 
   const issue = db.insert(emailTokens).select(sql`
@@ -30,7 +34,7 @@ export async function issueToken(db: Db, userId: string, purpose: TokenPurpose, 
     FROM ${users}
     WHERE ${and(
       eq(users.id, userId),
-      purpose === "verify" ? isNull(users.emailVerifiedAt) : isNotNull(users.emailVerifiedAt),
+      pending ? isNull(users.emailVerifiedAt) : isNotNull(users.emailVerifiedAt),
       sql`${recent} < ${MAX_EMAILS_PER_HOUR}`,
       ...budgets.map(({ name, who }) => sql`NOT ${spent(db, name, who, now)}`),
     )}
@@ -42,6 +46,7 @@ export async function issueToken(db: Db, userId: string, purpose: TokenPurpose, 
     issue,
     ...budgets.map(({ name, who }) => spendIf(db, name, who, issued, now)),
     expireResetLinks,
+    ...(pending ? [db.update(users).set({ createdAt: now }).where(and(eq(users.id, userId), isNull(users.emailVerifiedAt), issued))] : []),
   ]);
   return rows.length ? token : null;
 }

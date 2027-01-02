@@ -101,6 +101,24 @@ describe("sign up and email verification", () => {
     expect((await api("POST", "/auth/verify", { body: { token: await tokenFor(email, "verify") } })).status).toBe(200);
   });
 
+  it.each(["legacy", "competing sign-ups"])("lets an installed app recover an unconfirmed account with %s", async (scenario) => {
+    const email = newEmail();
+    await signup(email);
+    const original = await tokenFor(email, "verify");
+    if (scenario === "legacy") {
+      await env.DB.prepare("UPDATE email_tokens SET password_hash = NULL WHERE id = ?").bind(await sha256Hex(original)).run();
+    } else {
+      await signup(email, "some other password");
+      await vi.waitFor(() => expect(inbox.filter((m) => m.to === email)).toHaveLength(2));
+    }
+    const resend = await api("POST", "/auth/verify/resend", { body: { email } });
+    expect(resend.status).toBe(202);
+    const recovery = await tokenFor(email, "reset");
+    expect((await api("POST", "/auth/reset", { body: { token: recovery, password: "the owner's new password" } })).status).toBe(200);
+    expect((await login(email, "the owner's new password")).status).toBe(200);
+    expect((await api("POST", "/auth/verify", { body: { token: original } })).status).toBe(400);
+  });
+
   it("can reissue an expired verification link for an installed app after cleanup", async () => {
     const email = newEmail();
     await signup(email);
