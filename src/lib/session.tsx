@@ -39,6 +39,8 @@ interface SessionValue {
   /** Undefined until the first check is done. */
   user: User | null | undefined;
   signOutReason: SignOutReason | null;
+  /** True when this visit began with nobody signed in, as for someone who has never been here. */
+  isNewcomer: boolean;
   unconfirmed: Unconfirmed | null;
   signedIn(user: User): void;
   /** Opens the app without an account. Everything stays on this device. */
@@ -55,7 +57,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [signOutReason, setSignOutReason] = useState<SignOutReason | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(() => readStored<Unconfirmed>(sessionStorage, UNCONFIRMED_KEY, "email"));
 
+  const [isNewcomer, setNewcomer] = useState(false);
+
   const signedIn = useCallback((next: User) => {
+    setNewcomer(false);
     localStorage.setItem(USER_KEY, JSON.stringify(next));
     guestSignedIn();
     sessionStorage.removeItem(UNCONFIRMED_KEY);
@@ -85,7 +90,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let isStale = false;
     api<{ user: User }>("GET", "/auth/me").then(
       (res) => void (isStale || signedIn(res.user)),
-      () => void (isStale || signedOut()),
+      () => {
+        if (isStale) return;
+        setNewcomer(true);
+        signedOut();
+      },
     );
     return () => {
       isStale = true;
@@ -93,8 +102,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [user, signedIn, signedOut]);
 
   const value = useMemo(
-    () => ({ user, signOutReason, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink }),
-    [user, signOutReason, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink],
+    () => ({ user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink }),
+    [user, signOutReason, isNewcomer, unconfirmed, signedIn, continueAsGuest, signedOut, waitForLink],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }

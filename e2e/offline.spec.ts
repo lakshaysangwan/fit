@@ -58,3 +58,17 @@ test("a workout logged with no signal survives a restart and reaches the account
     expect(records.filter((r) => r.data.finishedAt !== null)).toHaveLength(2);
   }).toPass({ timeout: 15_000 });
 });
+
+test("the public pages open with no signal once the app is on the device", async ({ page, context }) => {
+  await member(page);
+  await page.goto("/settings");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await context.setOffline(true);
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  await page.goto("/delete-account");
+  await expect(page.getByRole("heading", { level: 1, name: "Delete your Fit account" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+});

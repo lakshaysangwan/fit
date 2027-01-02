@@ -20,6 +20,7 @@ import { Page, Section } from "@/components/Page";
 import { Row } from "@/components/SettingsRow";
 import { PasswordField } from "@/components/PasswordField";
 import { PlateSizes } from "@/components/PlateSizes";
+import { PublicLinks } from "@/components/PublicLinks";
 import { useSyncText } from "@/components/SyncStatus";
 import { api, ApiError } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
@@ -77,6 +78,7 @@ export function Settings() {
       <InstallSection />
       {isGuest(user) ? <GuestAccount /> : <AccountSection />}
       <AppVersion />
+      <PublicLinks />
     </Page>
   );
 }

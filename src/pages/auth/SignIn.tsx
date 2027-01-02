@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { loginSchema, signupSchema, type User } from "@shared/schemas";
 import { FreshVersion } from "@/components/FreshVersion";
 import { GetApp } from "@/components/GetApp";
+import { PublicLinks } from "@/components/PublicLinks";
 import { GuestNotice, GuestStart } from "@/components/GuestStart";
 import { PasswordField } from "@/components/PasswordField";
 import { api, ApiError } from "@/lib/api";
@@ -91,6 +92,7 @@ export function Login() {
       </Otherwise>
       <GuestStart />
       <GetApp />
+      <PublicLinks />
       <FreshVersion />
     </AuthPage>
   );
@@ -169,6 +171,7 @@ export function Signup() {
       )}
       <GuestStart />
       <GetApp />
+      <PublicLinks />
       <FreshVersion />
     </AuthPage>
   );

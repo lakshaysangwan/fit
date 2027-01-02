@@ -13,7 +13,8 @@
     // redirect, so the app would never work offline. "/" and deep links still get index.html via the SPA fallback.
     "html_handling": "none",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    // "/" depends on who asks, and the public pages have no .html in their address (worker/index.ts).
+    "run_worker_first": ["/api/*", "/", "/welcome", "/welcome/", "/privacy", "/privacy/", "/delete-account", "/delete-account/"],
     "binding": "ASSETS"
   },
   "d1_databases": [

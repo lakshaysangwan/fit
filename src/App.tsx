@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -8,7 +8,8 @@ import { RouterProvider } from "react-router/dom";
 import { AppShell } from "./components/AppShell";
 import { FirstDownload } from "./components/FirstDownload";
 import { GuestTransfer } from "./components/GuestTransfer";
-import { isGuest } from "./lib/guest";
+import { WELCOME_PATH } from "@shared/pages";
+import { canBeGuest, isGuest } from "./lib/guest";
 import { native } from "@/lib/native";
 import { useSession } from "./lib/session";
 import { StoreProvider } from "./lib/store";
@@ -36,10 +37,18 @@ function Splash() {
   );
 }
 
+/** Someone signed out at the start page, in a browser where the app is installed. The server sends others there itself. */
+function ToWelcome() {
+  useEffect(() => window.location.replace(WELCOME_PATH), []);
+  return <Splash />;
+}
+
 function SignedIn() {
-  const { user } = useSession();
+  const { user, isNewcomer } = useSession();
+  const { pathname } = useLocation();
   if (user === undefined) return <Splash />;
-  if (user === null) return <Navigate to="/login" replace />;
+  // The Android app has no such page: it starts at the sign-in page.
+  if (user === null) return isNewcomer && pathname === "/" && !canBeGuest() ? <ToWelcome /> : <Navigate to="/login" replace />;
   return (
     <StoreProvider key={user.id} user={user} fallback={<Splash />} firstDownload={(state) => <FirstDownload {...state} />}>
       <GuestTransfer fallback={<Splash />}>

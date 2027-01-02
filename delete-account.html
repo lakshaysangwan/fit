@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F8F9" />
+    <title>Delete your {{APP}} account</title>
+    <meta name="description" content="How to delete your account in the workout log {{APP}} and everything in it, with or without the app." />
+    <link rel="canonical" href="{{SITE}}/delete-account" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Delete your {{APP}} account" />
+    <meta property="og:description" content="How to delete your account in the workout log {{APP}} and everything in it, with or without the app." />
+    <meta property="og:url" content="{{SITE}}/delete-account" />
+    <meta property="og:image" content="{{SITE}}/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{APP}}, a workout log for weights and running" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/src/site/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {{HEADER}}
+    <main id="main" class="text" tabindex="-1">
+      <h1>Delete your {{APP}} account</h1>
+      <p>You can delete your account and everything in it yourself, in the Android app or in any browser. You do not need the app for it.</p>
+
+      <h2>Delete it yourself</h2>
+      <ol>
+        <li><a href="/login">Sign in to {{APP}}</a>. If you forgot your password, <a href="/forgot">reset it by email</a> first.</li>
+        <li>Open <strong>Settings</strong>. To keep your workouts, choose <strong>Back up</strong> or <strong>Download as a spreadsheet</strong> now.</li>
+        <li>Under <strong>Account</strong>, next to <strong>Delete account</strong>, choose <strong>Delete</strong>.</li>
+        <li>Enter your password and choose <strong>Delete everything</strong>.</li>
+      </ol>
+      <p>This works at once and cannot be undone.</p>
+
+      <h2>If you cannot sign in</h2>
+      <p>
+        Write to <a href="mailto:{{EMAIL}}?subject=Delete%20my%20{{APP}}%20account">{{EMAIL}}</a>, if possible from the address of the account, and ask for the
+        account to be deleted. I may ask a question to make sure that it is yours. I reply within {{DAYS}} days.
+      </p>
+
+      <h2>What is deleted</h2>
+      <ul>
+        <li>Your email address and password hash.</li>
+        <li>Every workout, routine, own exercise, weekly plan and setting in the account.</li>
+        <li>Every session, so all your devices are signed out.</li>
+        <li>The copy on the device you delete the account from.</li>
+      </ul>
+
+      <h2>What can remain for a while</h2>
+      <ul>
+        <li>Cloudflare, which hosts {{APP}}, can restore the database to an earlier moment for at most 30 days. Your data is in that history until then. It is not used for anything else.</li>
+        <li>Technical server logs, for at most 7 days. They do not hold your workouts.</li>
+        <li>Counts against abuse, without your email address, until the next time somebody signs up after they have run out.</li>
+        <li>
+          A copy on <strong>other devices</strong> where you were signed in, so that {{APP}} could work offline. They are signed out the next time they are
+          online, but this copy stays until you clear the browser's data for this site, or uninstall the app there.
+        </li>
+        <li>Files you have downloaded, and emails you have received.</li>
+      </ul>
+
+      <h2>If you use the Android app without an account</h2>
+      <p>
+        Your workouts are only on your phone. Open <strong>Settings</strong> and choose <strong>Delete</strong> next to <strong>Delete guest data</strong>, or uninstall
+        the app. There is nothing on the server to delete.
+      </p>
+
+      <p>The <a href="/privacy">privacy policy</a> explains what {{APP}} keeps and why. {{APP}} is made by {{OWNER}}.</p>
+    </main>
+    {{FOOTER}}
+  </body>
+</html>

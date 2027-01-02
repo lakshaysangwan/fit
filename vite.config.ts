@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { fromRoot, ROOT } from "./scripts/root.ts";
+import { publicPages } from "./scripts/site.ts";
 import { APP_NAME } from "./shared/app.ts";
 
 // The browser tests keep their local database in a folder of their own.
@@ -11,8 +12,10 @@ const persistDir = process.env.FIT_PERSIST_DIR;
 export default defineConfig({
   root: ROOT,
   resolve: { dedupe: ["react", "react-dom"], alias: { "@": fromRoot("src"), "@shared": fromRoot("shared") } },
+  environments: { client: { build: { rolldownOptions: { input: ["index.html", "welcome.html", "privacy.html", "delete-account.html"].map(fromRoot) } } } },
   plugins: [
     react(),
+    publicPages(),
     cloudflare(persistDir ? { persistState: { path: persistDir } } : {}),
     VitePWA({
       // Ask first: reloading by itself could interrupt someone in the middle of a set.
@@ -41,6 +44,8 @@ export default defineConfig({
       workbox: {
         // Only the app itself is kept for offline use. API answers never enter this cache; data lives in IndexedDB.
         globPatterns: ["**/*.{js,css,html,svg,png,webp,webmanifest}"],
+        // /privacy and the other public pages are found by their file name, before the fallback. Their pictures need a connection.
+        globIgnores: ["assets/*-{light,dark}-*.webp"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

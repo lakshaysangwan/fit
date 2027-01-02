@@ -17,6 +17,8 @@ const isDevelopment = (c: Context<AppEnv>) => c.env.ENVIRONMENT === "development
 
 /** `__Host-` makes browsers insist on Secure, Path=/ and no Domain. Local http cannot use it. */
 const cookieName = (c: Context<AppEnv>) => (isDevelopment(c) ? "fit_session" : "__Host-fit_session");
+/** Only whether there is one. What it is worth is checked when data is asked for. */
+export const hasSessionCookie = (request: Request) => /(?:^|;\s*)(?:__Host-)?fit_session=[^;]/.test(request.headers.get("cookie") ?? "");
 const cookieOptions = (c: Context<AppEnv>) =>
   ({ httpOnly: true, sameSite: "Lax", path: "/", secure: !isDevelopment(c) }) as const;
 

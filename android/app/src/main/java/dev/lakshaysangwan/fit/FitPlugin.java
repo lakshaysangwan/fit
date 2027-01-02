@@ -1,5 +1,6 @@
 package dev.lakshaysangwan.fit;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -30,6 +31,19 @@ public class FitPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
         if (keep(intent)) notifyListeners("link", new JSObject());
+    }
+
+    /** The public pages are on the website only. They have the app's own address, so without this the app would open itself. */
+    @Override
+    public Boolean shouldOverrideLoad(Uri url) {
+        if (!"https".equals(url.getScheme()) || !"fit.lakshaysangwan.dev".equals(url.getHost())) return null;
+        if (!"/privacy".equals(url.getPath()) && !"/delete-account".equals(url.getPath())) return null;
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, url));
+        } catch (ActivityNotFoundException e) {
+            // No browser on this phone. Staying here is better than closing.
+        }
+        return true;
     }
 
     private boolean keep(Intent intent) {
