@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { additionsTo, FROM_BACKUP, inWords } from "@/lib/additions";
 import { MAX_BACKUP_BYTES, makeBackup, missingFrom, openBackup, readBackup, restore } from "@/lib/backup";
 import { FitDb, type LocalRecord } from "@/lib/db";
@@ -39,7 +39,14 @@ const changed = async (change: (file: { [key: string]: unknown; records: Record<
   return JSON.stringify(file);
 };
 
+/** Noon on a day of the week that `WEEK` stands for. */
+const on = (weekday: number) => new Date(2026, 11, 28 + weekday, 12).getTime();
+const setNow = (at: number) => vi.useFakeTimers({ toFake: ["Date"], now: at });
+afterEach(() => void vi.useRealTimers());
+
 beforeEach(async () => {
+  // A Monday, when no day of the week is over yet.
+  setNow(on(0));
   await Promise.all(open.splice(0).map((db) => db.delete()));
 });
 
@@ -203,3 +210,67 @@ it("handles ten thousand workouts within the size limit, in pieces the server ta
   expect(pushSchema.safeParse(push).success).toBe(true);
   expect(JSON.stringify(push).length).toBeLessThan(1024 * 1024);
 }, 30_000);
+
+describe("a plan that arrives in the middle of a week", () => {
+  const THURSDAY = 3;
+  const days = (...ids: string[][]) => ({ days: [...ids, ...Array.from({ length: 7 - ids.length }, () => [])] });
+  const fileWith = async (week: ReturnType<typeof days> | null, workouts: Workout[] = []) => {
+    const db = database();
+    await put(db, "routine", "push", routine("Push"));
+    await put(db, "routine", "pull", routine("Pull"));
+    for (const [i, w] of workouts.entries()) await put(db, "workout", `w${i}`, w);
+    await put(db, "plan", PLAN_ID, days(["push"], ["pull"], [], ["push"], ["pull"]));
+    await put(db, "week", "week-2026-12-21", days(["pull"]));
+    if (week) await put(db, "week", WEEK, week);
+    return readBackup(await save(db));
+  };
+  const weekIn = async (db: FitDb, id = WEEK) => (await db.records.get(id))?.data;
+
+  it("counts days that were over as done when there is a workout for them, and never as missed", async () => {
+    setNow(on(THURSDAY));
+    const db = database();
+    const backup = await fileWith(null, [workout("Push", { routineId: "push", startedAt: on(0), finishedAt: on(0) + 1 })]);
+    await restore(db, backup);
+    expect(await weekIn(db)).toEqual(days(["push"], [], [], ["push"], ["pull"]));
+    expect((await db.records.get(PLAN_ID))?.data).toEqual(days(["push"], ["pull"], [], ["push"], ["pull"]));
+    expect(await restore(db, backup)).toEqual([]);
+  });
+
+  it("keeps what was changed for single weeks", async () => {
+    setNow(on(THURSDAY));
+    const db = database();
+    const backup = await fileWith(days(["push"], [], [], [], [], ["pull"]));
+    await restore(db, backup);
+    expect(await weekIn(db)).toEqual(days([], [], [], [], [], ["pull"]));
+    expect(await weekIn(db, "week-2026-12-21")).toEqual(days(["pull"]));
+    expect(await restore(db, backup)).toEqual([]);
+  });
+
+  it("adds nothing for this week when no day of the plan was over", async () => {
+    const db = database();
+    const backup = await fileWith(null);
+    await restore(db, backup);
+    expect(await weekIn(db)).toBeUndefined();
+    expect(await restore(db, backup)).toEqual([]);
+  });
+
+  it("adds nothing twice when this week's own order comes down to the normal week", async () => {
+    setNow(on(THURSDAY));
+    const db = database();
+    const file = await fileWith(null);
+    const rows = file.records.map((r) => (r.id === PLAN_ID ? { ...r, data: days([], [], [], ["push"]) } : r));
+    const backup = { ...file, records: [...rows, { id: WEEK, kind: "week", data: days(["pull"], [], [], ["push"]), updatedAt: 1, dirty: 1 } satisfies LocalRecord] };
+    await restore(db, backup);
+    expect(await weekIn(db)).toEqual(days([], [], [], ["push"]));
+    expect(await restore(db, backup)).toEqual([]);
+  });
+
+  it("leaves a plan that was here alone, with what was missed in it", async () => {
+    setNow(on(THURSDAY));
+    const db = database();
+    await put(db, "routine", "push", routine("Push"));
+    await put(db, "plan", PLAN_ID, days(["push"]));
+    await restore(db, await fileWith(null));
+    expect(await weekIn(db)).toBeUndefined();
+  });
+});

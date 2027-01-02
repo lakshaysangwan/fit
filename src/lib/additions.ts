@@ -1,6 +1,9 @@
-import type { Routine } from "@shared/schemas";
-import { PLAN_ID } from "@shared/plan";
+import type { Routine, Workout } from "@shared/schemas";
+import { PLAN_ID, type Plan, type WeekOverride } from "@shared/plan";
 import type { LocalRecord } from "./db";
+import { arrivingWeek } from "./planning";
+import type { Saved } from "./training";
+import { weekIdAt } from "./week";
 import { listNames } from "./weekText";
 
 type Row = LocalRecord;
@@ -81,8 +84,22 @@ export function additionsTo(hereRows: Row[], rows: Row[], now: number, { name, i
   const ownPlan = taken.get(PLAN_ID);
   // Single weeks are changes to their own plan. Beside another plan they would only put sessions in the wrong place.
   if (isLive(ownPlan) && !(plan && contentOf(plan) === contentOf(ownPlan))) return additions;
-  ofKind("week").map(withNewIds).forEach(addIfFree);
-  if (plan) addIfFree(plan);
+  // A week of its own that is here already has its own order, and keeps it.
+  const weekId = weekIdAt(now);
+  const arrives = !!plan && !isLive(ownPlan) && !isLive(taken.get(weekId));
+  const weeks = ofKind("week").map(withNewIds);
+  weeks.filter((week) => !(arrives && week.id === weekId)).forEach(addIfFree);
+  if (!arrives) {
+    if (plan) addIfFree(plan);
+    return additions;
+  }
+  add(plan);
+  // Days of this week that were over before the plan arrived are not missed.
+  const live = <T extends object>(kind: Row["kind"]) => [...taken.values()].flatMap((row) => (row.kind === kind && isLive(row) ? [{ ...row.data, id: row.id } as Saved<T>] : []));
+  const ownOrder = weeks.find((week) => week.id === weekId);
+  const overrides = ownOrder ? [{ ...(ownOrder.data as WeekOverride), id: weekId }] : [];
+  const data = arrivingWeek({ plan: plan.data as Plan, overrides, routines: live<Routine>("routine"), finished: live<Workout>("workout") }, now);
+  if (data) add({ id: weekId, kind: "week", data, updatedAt: now, dirty: 1 });
   return additions;
 }
 

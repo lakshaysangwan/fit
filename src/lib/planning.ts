@@ -78,6 +78,16 @@ function weekUnder(days: Days, sources: WeekSources, now: number, stillOpen: Ses
   return toDays(sessions.filter((s) => s.status !== "missed" || wasOpen(s)));
 }
 
+/**
+ * This week for a plan that comes from somewhere else, such as a backup. It only arrives now, so the same rule holds as
+ * for a new plan, also for an order of its own that this week brings along. Null when this week needs no record.
+ */
+export function arrivingWeek(sources: WeekSources, now: number): WeekOverride | null {
+  const { days, nextWeek } = readWeek(sources, now);
+  const thisWeek = weekUnder(days, sources, now);
+  return isSameWeek(thisWeek, nextWeek) && !sources.overrides.length ? null : { days: thisWeek };
+}
+
 /** Starts a new plan today, with the routines it needs. */
 export function startPlan(sources: WeekSources, days: Days, routines: Saved<Routine>[], now: number): PlanChange {
   const all = { ...sources, routines: [...sources.routines, ...routines] };

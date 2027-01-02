@@ -22,7 +22,9 @@ const exercise = (name: string): Exercise => ({ name, metric: "reps", muscle: ""
 const settings = (restS: number): Settings => ({ weightUnit: "kg", distanceUnit: "km", restS });
 const plan = (id: string) => ({ days: [[id], [], [], [], [], [], []] });
 
-const additions = (guest: LocalRecord[], account: LocalRecord[]) => additionsTo(account, guest, 100, FROM_GUEST);
+/** A Monday, when no day of the week is over yet. */
+const NOW = new Date(2026, 11, 28, 12).getTime();
+const additions = (guest: LocalRecord[], account: LocalRecord[], now = NOW) => additionsTo(account, guest, now, FROM_GUEST);
 const ids = (rows: LocalRecord[]) => rows.map((r) => r.id).toSorted();
 
 beforeEach(() => stored.clear());
@@ -64,7 +66,14 @@ describe("what is added to an account", () => {
     const guest = [row("workout", "w", workout("Push")), row("routine", "r", routine("Push")), row("settings", SETTINGS_ID, settings(60)), row("plan", PLAN_ID, plan("r")), row("week", "week-2026-12-28", plan("r"))];
     const added = additions(guest, []);
     expect(ids(added)).toEqual(ids(guest));
-    expect(added.every((r) => r.dirty === 1 && r.updatedAt === 100)).toBe(true);
+    expect(added.every((r) => r.dirty === 1 && r.updatedAt === NOW)).toBe(true);
+  });
+
+  it("does not count days as missed that were over before the plan came to the account", () => {
+    const guest = [row("routine", "r", routine("Push")), row("plan", PLAN_ID, { days: [["r"], [], [], [], ["r"], [], []] })];
+    const wednesday = new Date(2026, 11, 30, 12).getTime();
+    const week = additions(guest, [], wednesday).find((r) => r.kind === "week");
+    expect(week).toMatchObject({ id: "week-2026-12-28", data: { days: [[], [], [], [], ["r"], [], []] } });
   });
 
   it("leaves the account's settings, plan and weeks as they are", () => {
@@ -102,7 +111,7 @@ describe("what is added to an account", () => {
 
   it("leaves out what the guest deleted, and wins over a deleted record in the account", () => {
     expect(additions([row("workout", "w", null)], [])).toEqual([]);
-    const added = additions([row("workout", "w", workout("Mine"))], [row("workout", "w", null, 500)]);
+    const added = additions([row("workout", "w", workout("Mine"))], [row("workout", "w", null, 500)], 100);
     expect(added[0]!.updatedAt).toBe(501);
   });
 });
