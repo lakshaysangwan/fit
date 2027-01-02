@@ -10,7 +10,10 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import Typography from "@mui/material/Typography";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
+import { useThumbSlot } from "@/components/ThumbAction";
 import { useStartWorkout } from "@/lib/start";
 import { GOALS, WEEK_CHOICES, type Goal } from "@/lib/templates";
 import { BUILD_PATH, START_PATH, WEEK_PATH } from "./layout";
@@ -50,6 +53,40 @@ function GoalCard({ id, name, about }: (typeof GOALS)[number]) {
 /** For someone with nothing logged yet: the two ways to begin right away. */
 export function FirstWorkout() {
   const { startEmpty, startRun } = useStartWorkout();
+  const slot = useThumbSlot();
+  if (slot) {
+    return (
+      <>
+        <FirstCard />
+        {createPortal(
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, "& > *": { flex: "1 1 9rem", px: 1 } }}>
+            <Button variant="contained" startIcon={<PlayIcon />} onClick={() => void startEmpty()}>
+              Start workout
+            </Button>
+            <Button variant="outlined" startIcon={<RunIcon />} onClick={() => void startRun()} sx={{ bgcolor: "background.paper" }}>
+              Log a run
+            </Button>
+          </Box>,
+          slot,
+        )}
+      </>
+    );
+  }
+  return (
+    <FirstCard>
+      <Box sx={{ mt: 2.5, display: "flex", gap: 1, flexWrap: "wrap", "& .MuiButton-root": { px: { xs: 1.5, sm: 2.5 } } }}>
+        <Button variant="contained" startIcon={<PlayIcon />} onClick={() => void startEmpty()} sx={{ bgcolor: "hero.button", color: "hero.onButton", "&:hover": { bgcolor: "#a0f3d2" } }}>
+          Start workout
+        </Button>
+        <Button variant="outlined" startIcon={<RunIcon />} onClick={() => void startRun()} sx={{ bgcolor: "rgba(3,28,20,.6)", color: "white", borderColor: "rgba(255,255,255,.55)", "&:hover": { bgcolor: "hero.main" } }}>
+          Log a run
+        </Button>
+      </Box>
+    </FirstCard>
+  );
+}
+
+function FirstCard({ children }: { children?: ReactNode }) {
   return (
     <Box
       component="section"
@@ -67,14 +104,7 @@ export function FirstWorkout() {
     >
       <Typography id="first-workout" variant="h2" sx={{ fontSize: { sm: "1.875rem" } }}>Train now</Typography>
       <Typography sx={{ maxWidth: "25ch", my: 1 }}>Choose exercises as you go.</Typography>
-      <Box sx={{ mt: 2.5, display: "flex", gap: 1, flexWrap: "wrap", "& .MuiButton-root": { px: { xs: 1.5, sm: 2.5 } } }}>
-        <Button variant="contained" startIcon={<PlayIcon />} onClick={() => void startEmpty()} sx={{ bgcolor: "hero.button", color: "hero.onButton", "&:hover": { bgcolor: "#a0f3d2" } }}>
-          Start workout
-        </Button>
-        <Button variant="outlined" startIcon={<RunIcon />} onClick={() => void startRun()} sx={{ bgcolor: "rgba(3,28,20,.6)", color: "white", borderColor: "rgba(255,255,255,.55)", "&:hover": { bgcolor: "hero.main" } }}>
-          Log a run
-        </Button>
-      </Box>
+      {children}
     </Box>
   );
 }

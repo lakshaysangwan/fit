@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import { Link } from "react-router";
 import type { Routine, Workout } from "@shared/schemas";
 import { Figure } from "@/components/Figure";
+import { useIsUpright } from "@/components/ThumbAction";
 import { formatTime } from "@/lib/dates";
 import { nextTarget } from "@/lib/editing";
 import { SUMS, type SumKey } from "@/lib/figures";
@@ -41,6 +42,8 @@ export function ResumeHero({ workout }: { workout: Saved<Workout> }) {
   const { exerciseOf } = useStore();
   const now = useNow(HALF_MINUTE_MS);
   const rest = useRest();
+  // AppShell then shows the workout above the navigation, like on every other page, with the rest and the way back in.
+  const isBelow = useIsUpright();
   const total = workout.entries.reduce((sum, entry) => sum + entry.sets.length, 0);
   const next = nextTarget(workout, null);
   const nextExercise = workout.entries.find((entry) => entry.id === next?.entryId)?.exerciseId;
@@ -49,18 +52,18 @@ export function ResumeHero({ workout }: { workout: Saved<Workout> }) {
     <HeroCard
       label={`In progress · ${formatMinutes(now - workout.startedAt)}${status}`}
       title={workout.name}
-      action={
+      action={!isBelow && (
         <Button variant="contained" startIcon={<PlayIcon />} component={Link} to="/workout">
           Resume workout
         </Button>
-      }
+      )}
     >
       {total > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, px: { xs: 2, sm: 3 }, pb: 2, color: "primary.main" }}>
           <Typography sx={{ flex: "1 1 auto", overflowWrap: "anywhere", fontWeight: 600 }}>
             {nextExercise ? `Next: ${exerciseOf(nextExercise).name}` : "Ready to finish"}
           </Typography>
-          {rest && <Typography sx={{ typography: "numeralS" }}>{rest.isOver ? "Rest is over" : `Rest ${formatDuration(rest.leftS)}`}</Typography>}
+          {rest && !isBelow && <Typography sx={{ typography: "numeralS" }}>{rest.isOver ? "Rest is over" : `Rest ${formatDuration(rest.leftS)}`}</Typography>}
         </Box>
       )}
       <ExerciseTable entries={workout.entries} />
@@ -85,6 +88,7 @@ export function RoutineHero({ routine, label, secondary }: RoutineProps) {
     <HeroCard
       label={`${label} · ${exerciseCount(count)}`}
       title={routine.name}
+      isMain={!secondary}
       edit={count > 0 && (
         <IconButton component={Link} {...edit} aria-label={`Edit ${routine.name}`} sx={{ color: "text.secondary", my: -0.75 }}>
           <EditIcon fontSize="small" />

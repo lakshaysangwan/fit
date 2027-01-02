@@ -18,6 +18,7 @@ import { OpenSessions } from "@/components/week/CatchUp";
 import { DayDialog } from "@/components/week/DayDialog";
 import { BUILD_PATH, START_PATH, WEEK_PATH } from "@/components/week/layout";
 import { exerciseCount } from "@/components/week/TodayCards";
+import { menuButtonId } from "@/components/week/SessionBlock";
 import { WeekBoard } from "@/components/week/WeekBoard";
 import { useMenu, useSheet } from "@/lib/hooks";
 import { backToPlan, followsPlan, stopPlan } from "@/lib/planning";
@@ -63,7 +64,10 @@ export function WeekPage() {
       }
     >
       {hasPlan && <WeekScope editor={editor} onChange={setScope} />}
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>{explain(editor)}</Typography>
+      <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>
+        {explain(editor)}
+        <Box component="span" sx={{ display: "none", "@media (pointer: coarse)": { display: "inline" } }}> Hold a workout to drag it to another day.</Box>
+      </Typography>
       {scope === "this" && <OpenSessions />}
       <EditableWeek editor={editor} />
       <WeekActions editor={editor} onRemoved={() => setScope("this")} />
@@ -175,7 +179,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
         titleOf={titleOf}
         nameOf={nameOf}
         detailOf={detailOf}
-        menuFor={(item) => <SessionMenu item={item} editor={editor} title={titleOf(item)} onAdd={askRoutine} />}
+        menuFor={(item, onMove) => <SessionMenu item={item} onMove={onMove} editor={editor} title={titleOf(item)} onAdd={askRoutine} />}
         editFrom={pathOf(scope)}
         canRepeat={canRepeat}
         onMove={move}
@@ -218,7 +222,7 @@ function EditableWeek({ editor }: { editor: WeekEditor }) {
   );
 }
 
-function SessionMenu({ item, editor, title, onAdd }: { item: AgendaItem; editor: WeekEditor; title: string; onAdd(day: number): void }) {
+function SessionMenu({ item, editor, title, onMove, onAdd }: { item: AgendaItem; editor: WeekEditor; title: string; onMove(): void; onAdd(day: number): void }) {
   const { scope, days, move, remove } = editor;
   const place = item.place!;
   const menu = useMenu(`session-${item.key}`);
@@ -228,10 +232,11 @@ function SessionMenu({ item, editor, title, onAdd }: { item: AgendaItem; editor:
   };
   return (
     <>
-      <IconButton aria-label={`More for ${title} on ${dayName(place.day)}`} aria-haspopup="menu" onClick={menu.show} sx={{ width: 40 }}>
+      <IconButton id={menuButtonId(place)} aria-label={`More for ${title} on ${dayName(place.day)}`} aria-haspopup="menu" onClick={menu.show}>
         <MoreIcon />
       </IconButton>
       <Menu anchorEl={menu.anchor} open={menu.open} onClose={menu.hide}>
+        <MenuItem onClick={act(onMove)}>Move to another day</MenuItem>
         <MenuItem component={Link} to={`/routines/${item.routineId}`} state={{ from: pathOf(scope) }} replace>
           Edit {title}
         </MenuItem>

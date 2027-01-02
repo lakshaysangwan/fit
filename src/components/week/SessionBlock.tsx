@@ -10,12 +10,30 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { AgendaItem, Place } from "@/lib/week";
 import { dayName } from "@/lib/weekText";
-import { WIDE } from "@/theme";
 import { COLUMNS } from "./layout";
 import type { Dragged } from "./WeekDnd";
 
-/** The focus follows a moved session by this id. */
-export const moveButtonId = ({ day, index }: Place) => `move-${day}-${index}`;
+const moveButtonId = ({ day, index }: Place) => `move-${day}-${index}`;
+/** The id for the button of the menu, which also holds the move. */
+export const menuButtonId = ({ day, index }: Place) => `session-menu-${day}-${index}`;
+
+/** Puts the focus on what moves the session at this place: its own button, or the menu where there is no room for one. */
+export function focusSession(place: Place): void {
+  const ids = [moveButtonId(place), menuButtonId(place)];
+  ids.map((id) => document.getElementById(id)).find((button) => button?.offsetParent)?.focus();
+}
+
+/** On a phone a session is lifted by holding it anywhere, so the handle only shows for those who use a keyboard. */
+const handle = {
+  flexShrink: 0,
+  borderRadius: 2,
+  color: "text.secondary",
+  cursor: "grab",
+  "&:not(.Mui-focusVisible)": { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" },
+  "&.Mui-focusVisible": { alignSelf: "stretch", width: 48, minHeight: 48 },
+  [COLUMNS]: { "&&": { position: "relative", alignSelf: "stretch", width: 28, height: "auto", minHeight: 48, clipPath: "none" } },
+  "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } },
+} as const;
 
 const shape = { minHeight: 56, borderRadius: 2.5, bgcolor: "background.default" } as const;
 const name = { fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" } as const;
@@ -74,6 +92,7 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
       {...listeners}
       sx={{
         ...shape,
+        position: "relative",
         display: "flex",
         // With very large text the buttons go below the name instead of squeezing it.
         flexWrap: "wrap",
@@ -95,7 +114,7 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
           ref={setActivatorNodeRef}
           {...attributes}
           aria-label={`Drag ${now}`}
-          sx={{ alignSelf: "stretch", flexShrink: 0, width: { xs: 40, [WIDE]: 28 }, minHeight: 48, borderRadius: 2, color: "text.secondary", cursor: "grab", "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
+          sx={handle}
         >
           <DragIcon fontSize="small" />
         </ButtonBase>
@@ -106,7 +125,7 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
             to={`/routines/${item.routineId}`}
             state={{ from: editFrom }}
             aria-label={`Edit ${title} routine for all days`}
-            sx={{ flex: 1, minWidth: 0, minHeight: 48, display: "block", textAlign: "left", borderRadius: 2, "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
+            sx={{ flex: 1, minWidth: 0, minHeight: 56, display: "flex", alignItems: "center", justifyContent: "flex-start", textAlign: "left", borderRadius: 2, "@media (hover: hover)": { "&:hover": { bgcolor: "action.hover" } } }}
           >
             <SessionName title={title} detail={isOpen ? "Still open" : detail} editable />
           </ButtonBase>
@@ -115,7 +134,7 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
         )}
       </Box>
       <Box sx={{ flexShrink: 0, ml: "auto", display: "flex", alignItems: "center", [COLUMNS]: { ml: 0, justifyContent: "space-between", px: 0.5 } }}>
-        <Button id={moveButtonId(place)} aria-label={`Move ${now}`} onClick={() => onMove(place)} sx={{ minWidth: 48, px: 1 }}>
+        <Button id={moveButtonId(place)} aria-label={`Move ${now}`} onClick={() => onMove(place)} sx={{ minWidth: 48, px: 1.5, ...(!!menu && { display: "none", [COLUMNS]: { display: "inline-flex" } }) }}>
           Move
         </Button>
         {menu}
@@ -126,10 +145,10 @@ function OpenBlock({ item, place, title, detail, canDrop, menu, onMove, editFrom
 
 function SessionName({ title, detail, editable }: { title: string; detail?: string; editable?: boolean }) {
   return (
-    <Box sx={{ minWidth: 0, py: 0.75, pr: 0.75, pl: 0.25 }}>
+    <Box sx={{ minWidth: 0, py: 0.75, pr: 0.75, pl: 1.5, [COLUMNS]: { pl: 0.25 } }}>
       <Typography component="h3" sx={name}>
         {title}
-        {editable && <EditIcon sx={{ color: "text.secondary", ml: 0.5, fontSize: 15, verticalAlign: "text-bottom" }} />}
+        {editable && <EditIcon sx={{ color: "text.secondary", ml: 0.5, fontSize: 15, verticalAlign: "text-bottom", display: "none", [COLUMNS]: { display: "inline-block" } }} />}
       </Typography>
       {detail && (
         <Typography variant="body2" sx={{ color: "text.secondary", overflowWrap: "anywhere" }}>

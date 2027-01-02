@@ -12,7 +12,7 @@ import { endOf, isDayFull, landingPlace, moveSession, type AgendaItem, type Days
 import { dayName, formatDate, shortDayName } from "@/lib/weekText";
 import { DayDialog } from "./DayDialog";
 import { COLUMNS } from "./layout";
-import { moveButtonId, SessionBlock } from "./SessionBlock";
+import { focusSession, SessionBlock } from "./SessionBlock";
 import { dayId, useDropState, WeekDnd } from "./WeekDnd";
 
 interface BoardProps {
@@ -27,7 +27,8 @@ interface BoardProps {
   titleOf(item: AgendaItem): string;
   nameOf(routineId: string): string;
   detailOf?(item: AgendaItem): string;
-  menuFor?(item: AgendaItem): ReactNode;
+  /** `onMove` asks for the day to move the session to. */
+  menuFor?(item: AgendaItem, onMove: () => void): ReactNode;
   /** The page to return to after editing a routine. Absent in a template preview. */
   editFrom?: string;
   /** Whether "do this every week" makes sense for this session. */
@@ -81,7 +82,7 @@ function useMover(days: Days, onMove: BoardProps["onMove"]) {
   // The session shows up on its new day a moment after the change, and the dialog takes a moment to go.
   useEffect(() => {
     if (!follow.current || !isGone || follow.current.before === order) return;
-    document.getElementById(moveButtonId(follow.current.to))?.focus();
+    focusSession(follow.current.to);
     follow.current = null;
   }, [order, isGone]);
   const ask = (next: Place) => {
@@ -98,7 +99,7 @@ function useMover(days: Days, onMove: BoardProps["onMove"]) {
   /** Back to where the dialog was opened from, unless the session went somewhere else. */
   const gone = () => {
     setIsGone(true);
-    if (!follow.current && place) document.getElementById(moveButtonId(place))?.focus();
+    if (!follow.current && place) focusSession(place);
   };
   return { isOpen: sheet.open && !!place, place, ask, move, close: sheet.hide, gone };
 }
@@ -186,7 +187,7 @@ function Day({ day, items, days, today, dateOf, titleOf, detailOf, menuFor, edit
       {items.length > 0 && (
         <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
           {items.map((item) => (
-            <SessionBlock key={item.key} item={item} title={titleOf(item)} detail={detailOf?.(item)} canDrop={canDrop} editFrom={editFrom} menu={item.place && menuFor?.(item)} onMove={onChooseDay} />
+            <SessionBlock key={item.key} item={item} title={titleOf(item)} detail={detailOf?.(item)} canDrop={canDrop} editFrom={editFrom} menu={item.place && menuFor?.(item, () => onChooseDay(item.place!))} onMove={onChooseDay} />
           ))}
         </Box>
       )}

@@ -74,6 +74,7 @@ function QuickStart({ wasRun }: { wasRun: boolean }) {
     <HeroCard
       label={last ? `Last workout ${formatAgo(last.startedAt)}` : "Ready when you are"}
       title={wasRun ? "Run" : "Workout"}
+      isMain
       action={
         <Button variant="contained" startIcon={<PlayIcon />} onClick={() => void (wasRun ? startRun() : startEmpty())}>
           {wasRun ? "Log a run" : "Start an empty workout"}

@@ -40,6 +40,13 @@ const hero = (page: Page, name: string) => page.getByRole("region", { name: new 
 /** What a day of the week page holds. */
 const day = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: new RegExp(`^${name}`) }) });
 
+/** What moves a session: a button of its own beside the week on a wide screen, and the first thing in its menu on a phone. */
+const mover = (page: Page, name: string, weekday: string, isMobile: boolean) => page.getByRole("button", { name: isMobile ? `More for ${name} on ${weekday}` : `Move ${name}, now on ${weekday}` });
+async function askToMove(page: Page, name: string, weekday: string, isMobile: boolean): Promise<void> {
+  await mover(page, name, weekday, isMobile).click();
+  if (isMobile) await page.getByRole("menuitem", { name: "Move to another day" }).click();
+}
+
 test("a new person gets a week that starts today, and one undo takes it away again", async ({ page }) => {
   await member(page);
   await open(page, "/", at(THU));
@@ -139,7 +146,7 @@ test("each day shows its own session", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Push" })).toBeVisible();
   await open(page, "/", at(MON));
   await expect(page.getByRole("region", { name: /^In progress/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Resume workout" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Resume/ })).toHaveCount(1);
 });
 
 test("two sessions on a day come one after the other", async ({ page }) => {
@@ -244,20 +251,24 @@ test("Today points to missed sessions while Week handles rescheduling", async ({
   await expect(page.getByText("Push is still open from Monday.")).toHaveCount(0);
 });
 
-test("a session can be moved with the keyboard alone, and keeps the focus", async ({ page }) => {
+test("a session can be moved with the keyboard alone, and keeps the focus", async ({ page, isMobile }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week", at(MON));
-  await page.getByRole("button", { name: "Move Push, now on Monday" }).focus();
+  await mover(page, "Push", "Monday", isMobile).focus();
   await page.keyboard.press("Enter");
+  if (isMobile) {
+    await expect(page.getByRole("menuitem", { name: "Move to another day" })).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
   const dialog = page.getByRole("dialog", { name: "Move Push to" });
   await expect(dialog.getByRole("button", { name: "Monday now here" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Wednesday has Pull" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").getByText("Push moved to Wednesday. Wednesday now has Pull and Push.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Move Push, now on Wednesday" })).toBeFocused();
+  await expect(mover(page, "Push", "Wednesday", isMobile)).toBeFocused();
 });
 
-test("a session can be picked up and put down with the arrow keys", async ({ page }) => {
+test("a session can be picked up and put down with the arrow keys", async ({ page, isMobile }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week", at(MON));
   await page.getByRole("button", { name: "Drag Push, now on Monday" }).focus();
@@ -266,7 +277,7 @@ test("a session can be picked up and put down with the arrow keys", async ({ pag
   await page.keyboard.press("ArrowDown");
   await expect(page.getByText("Tuesday, rest day.")).toBeAttached();
   await page.keyboard.press("Space");
-  await expect(page.getByRole("button", { name: "Move Push, now on Tuesday" })).toBeFocused();
+  await expect(mover(page, "Push", "Tuesday", isMobile)).toBeFocused();
 
   // Escape leaves everything as it was.
   await page.getByRole("button", { name: "Drag Push, now on Tuesday" }).focus();
@@ -312,21 +323,21 @@ test("a session can be dragged with a finger after a short hold, and a quick swi
   await expect(day(page, "Thursday").getByRole("heading", { name: "Push" })).toBeVisible();
 });
 
-test("a change to just this week is gone on Monday, a change to every week stays", async ({ page }) => {
+test("a change to just this week is gone on Monday, a change to every week stays", async ({ page, isMobile }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week", at(WED));
-  const move = async (name: string, to: string) => {
-    await page.getByRole("button", { name: new RegExp(`^Move ${name}, now on`) }).click();
+  const move = async (name: string, from: string, to: string) => {
+    await askToMove(page, name, from, isMobile);
     await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${to}`) }).click();
     await expect(day(page, to).getByRole("heading", { name })).toBeVisible();
   };
-  await move("Legs", "Sunday");
+  await move("Legs", "Friday", "Sunday");
   await expect(page.getByText("Your changes apply this week only. Your regular plan resumes on Monday.")).toBeVisible();
 
   await page.getByRole("button", { name: "Every week" }).click();
   await expect(page.getByText(/Your regular plan repeats from Monday/)).toBeVisible();
   await expect(day(page, "Friday").getByRole("heading", { name: "Legs" })).toBeVisible();
-  await move("Pull", "Thursday");
+  await move("Pull", "Wednesday", "Thursday");
 
   // This week kept its own order.
   await page.getByRole("button", { name: "Just this week" }).click();
@@ -339,10 +350,10 @@ test("a change to just this week is gone on Monday, a change to every week stays
   await expect(day(page, "Sunday").getByText("Rest")).toBeVisible();
 });
 
-test("a move can be made for every week at once", async ({ page }) => {
+test("a move can be made for every week at once", async ({ page, isMobile }) => {
   await member(page, THREE_DAYS);
   await open(page, "/week", at(MON));
-  await page.getByRole("button", { name: "Move Legs, now on Friday" }).click();
+  await askToMove(page, "Legs", "Friday", isMobile);
   await page.getByRole("checkbox", { name: "Do this every week" }).check();
   await page.getByRole("dialog").getByRole("button", { name: /^Saturday/ }).click();
   await expect(page.getByText("This is now so every week.")).toBeVisible();
@@ -444,4 +455,47 @@ test("the Week tab builds a repeating plan across multiple additions", async ({ 
   await expect(hero(page, "Push")).toBeVisible();
   await open(page, "/week", at(NEXT_MON));
   await expect(day(page, "Friday").getByRole("heading", { name: "Legs" })).toBeVisible();
+});
+
+test("a row of the week stays simple on a phone, and everything in it is easy to hit", async ({ page, isMobile }) => {
+  await member(page, THREE_DAYS);
+  await open(page, "/week", at(MON));
+  const row = day(page, "Monday");
+  await expect(row.getByRole("button", { name: /^Move Push/ })).toBeVisible({ visible: !isMobile });
+  for (const control of [row.getByRole("link", { name: /^Edit Push/ }), row.getByRole("button", { name: /^More for Push/ })]) {
+    const { width, height } = (await control.boundingBox())!;
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(48);
+  }
+  await askToMove(page, "Push", "Monday", isMobile);
+  await page.getByRole("dialog").getByRole("button", { name: /Cancel|Close/ }).click();
+  await expect(mover(page, "Push", "Monday", isMobile)).toBeFocused();
+  await row.getByRole("link", { name: /^Edit Push/ }).click();
+  await expect(page).toHaveURL(/\/routines\/push$/);
+});
+
+test("the button that starts or resumes is there once, and near the thumb on a phone", async ({ page, isMobile }) => {
+  await member(page, [...ROUTINES, plan(["push", "pull"])]);
+  await open(page, "/", at(MON));
+  const height = page.viewportSize()!.height;
+  const nav = (await page.getByRole("navigation").boundingBox())!;
+  const isInReach = async (button: ReturnType<Page["getByRole"]>) => {
+    await expect(button).toHaveCount(1);
+    const box = (await button.boundingBox())!;
+    if (!isMobile) return expect(box.y).toBeLessThan(height / 2);
+    expect(box.y).toBeGreaterThan(height * 0.6);
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+  };
+  const start = page.getByRole("button", { name: "Start Push" });
+  await isInReach(start);
+  await expect(page.getByRole("button", { name: "Start Pull" })).toHaveCount(1);
+  await start.click();
+  await open(page, "/", at(MON));
+  await isInReach(page.getByRole("link", { name: /Resume/ }));
+  await expect(page.getByRole("button", { name: "Start Pull" })).toHaveCount(0);
+
+  if (!isMobile) return;
+  // On its side there is no room to spare, so the button is on the card again.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect(page.getByRole("region", { name: /^In progress/ }).getByRole("link", { name: "Resume workout" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Resume/ })).toHaveCount(1);
 });

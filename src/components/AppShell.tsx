@@ -11,7 +11,7 @@ import SettingsFilledIcon from "@mui/icons-material/SettingsRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, NavLink, NavigationType, Outlet, useLocation, useNavigationType } from "react-router";
 import { useNow } from "@/lib/hooks";
 import { native } from "@/lib/native";
@@ -22,6 +22,7 @@ import { useStore } from "@/lib/store";
 import { formatDuration } from "@/lib/units";
 import { APP_NAME } from "@shared/app";
 import { RAIL_EXPANDED, RAIL_WIDTH, WIDE } from "@/theme";
+import { ThumbSlot, useIsUpright } from "./ThumbAction";
 import { UpdateNotice } from "./UpdateNotice";
 
 const TABS = [
@@ -38,6 +39,9 @@ export function AppShell() {
   const { pathname } = useLocation();
   const { active } = useStore();
   const isFullScreen = FULL_SCREEN.test(pathname);
+  const [thumbSlot, setThumbSlot] = useState<HTMLElement | null>(null);
+  // On Today the card of the workout has this button where there is no room for it down here.
+  const canResume = useIsUpright() || pathname !== "/";
   const main = useScrollMemory<HTMLElement>("main", pathname);
   usePageFocus(main);
   usePageMessages();
@@ -61,12 +65,16 @@ export function AppShell() {
         {/* Beside the page rather than over it, so the last buttons of a page are never hidden underneath. */}
         <Box sx={{ display: "grid", gap: 1, mt: { [WIDE]: "auto" }, px: { xs: 2, [WIDE]: 1 }, py: 1, "&:empty": { display: "none" } }}>
           <UpdateNotice isHidden={isFullScreen || (!!native && !!active)} />
-          {active && pathname !== "/" && !isFullScreen && <ResumeBar name={active.name} startedAt={active.startedAt} />}
+          {active && canResume && !isFullScreen && <ResumeBar name={active.name} startedAt={active.startedAt} />}
         </Box>
       </Box>
-      <Box ref={main} component="main" sx={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", pt: "env(safe-area-inset-top)" }}>
-        <Outlet />
+      <Box ref={main} component="main" sx={{ order: 2, flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto", pt: "env(safe-area-inset-top)" }}>
+        <ThumbSlot value={thumbSlot}>
+          <Outlet />
+        </ThumbSlot>
       </Box>
+      {/* Read after the page it belongs to, and seen between the page and the navigation. */}
+      <Box ref={setThumbSlot} sx={{ order: 1, flexShrink: 0, px: 2, py: 1, "&:empty": { display: "none" } }} />
     </Box>
   );
 }
