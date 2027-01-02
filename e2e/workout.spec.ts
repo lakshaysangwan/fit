@@ -168,8 +168,30 @@ test.describe("taking things back", () => {
     await expect(weight(page)).toHaveValue("80");
   });
 
-  test("with nothing logged, one tap leaves the workout", async ({ page }) => {
+  test("with nothing logged, cancelling asks first, and going back cancels nothing", async ({ page }) => {
     await again(page);
+    const question = page.getByRole("dialog", { name: "Cancel this workout?" });
+    await button(page, "Cancel").click();
+    await question.getByRole("button", { name: "Keep going" }).click();
+    await expect(question).toHaveCount(0);
+    await button(page, "Cancel").click();
+    await expect(question).toBeVisible();
+    await page.goBack();
+    await expect(question).toHaveCount(0);
+    await expect(button(page, "Log set 1")).toBeVisible();
+
+    await page.getByRole("link", { name: /^Back to Today/ }).click();
+    await page.getByRole("link", { name: /Resume/ }).first().click();
+    await button(page, "Cancel").click();
+    await question.getByRole("button", { name: "Cancel workout" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("link", { name: /Resume/ })).toHaveCount(0);
+  });
+
+  test("a workout without exercises closes without a question", async ({ page }) => {
+    await member(page, [LEGS]);
+    await page.goto("/");
+    await button(page, "Start an empty workout").click();
     await button(page, "Cancel").click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("link", { name: /Resume/ })).toHaveCount(0);

@@ -5,6 +5,7 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { Link } from "react-router";
 import type { Workout } from "@shared/schemas";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FinishWorkout, useCancelWorkout } from "@/components/FinishWorkout";
 import { RedirectIfMissing } from "@/components/RedirectIfMissing";
 import { WorkoutEditor } from "@/components/WorkoutEditor";
@@ -23,9 +24,11 @@ function LiveWorkout({ workout }: { workout: Saved<Workout> }) {
   useWakeLock();
   const finish = useSheet("finish");
   const cancel = useCancelWorkout(workout);
-  // With nothing logged there is nothing to lose, so there is nothing to ask.
+  const question = useSheet("cancel");
   const isEmpty = countDone(workout) === 0;
-  const leave = isEmpty ? () => void cancel() : finish.show;
+  // Without exercises there is nothing to lose, so there is nothing to ask.
+  const askOrCancel = workout.entries.length ? question.show : () => void cancel();
+  const leave = isEmpty ? askOrCancel : finish.show;
   return (
     <>
       <WorkoutEditor
@@ -50,6 +53,15 @@ function LiveWorkout({ workout }: { workout: Saved<Workout> }) {
         }
       />
       {!isEmpty && <FinishWorkout workout={workout} open={finish.open} onClose={finish.hide} />}
+      <ConfirmDialog
+        open={question.open && isEmpty}
+        title="Cancel this workout?"
+        text="Nothing is logged yet, so nothing will be saved."
+        confirm="Cancel workout"
+        cancel="Keep going"
+        onConfirm={() => void cancel()}
+        onCancel={question.hide}
+      />
     </>
   );
 }
