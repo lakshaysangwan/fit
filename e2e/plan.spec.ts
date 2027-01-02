@@ -504,7 +504,7 @@ test("another ready-made week keeps the routines that are already there", async 
   await page.getByRole("link", { name: /^3 days a week Full body/ }).click();
   await page.getByRole("button", { name: "Use this week" }).click();
   await expect(hero(page, "Full body")).toBeVisible();
-  await page.getByRole("button", { name: "Other routines" }).click();
+  await page.getByRole("button", { name: "Start another routine" }).click();
   for (const name of ["Push", "Pull", "Legs"]) await expect(page.getByRole("button", { name: `Start ${name}` })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(hero(page, "Push")).toBeVisible();
@@ -514,7 +514,7 @@ test("another ready-made week keeps the routines that are already there", async 
 test("a deleted routine leaves the week without a trace", async ({ page }) => {
   await member(page, THREE_DAYS);
   await open(page, "/", at(MON));
-  await page.getByRole("button", { name: "Other routines" }).click();
+  await page.getByRole("button", { name: "Start another routine" }).click();
   await page.getByRole("button", { name: "More for Legs" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await open(page, "/week", at(MON));

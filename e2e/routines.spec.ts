@@ -204,6 +204,6 @@ test("the page with all routines is reached from Week and Today, and makes, edit
   await expect(list.getByRole("listitem")).toHaveCount(2);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "All routines" }).click();
+  await page.getByRole("link", { name: "Edit routines" }).click();
   await expect(page).toHaveURL(/\/routines$/);
 });

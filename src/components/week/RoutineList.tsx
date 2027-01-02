@@ -49,7 +49,7 @@ export function RoutineList({ skip, without }: ListProps) {
             sx={{ ...rowAction, minHeight: 52, gap: 1, justifyContent: "flex-start", textAlign: "left", fontWeight: 600 }}
             onClick={() => setExpanded(!expanded)}
           >
-            {skip.length ? "Other routines" : "Your routines"}
+            {skip.length ? "Start another routine" : "Start a routine"}
             <Typography component="span" aria-hidden variant="body2" sx={{ ml: "auto", color: "text.secondary", fontWeight: 600 }}>{others.length}</Typography>
             <ExpandIcon sx={{ color: "text.secondary", transform: expanded ? "rotate(180deg)" : undefined }} />
           </ButtonBase>
@@ -88,7 +88,7 @@ export function RoutineList({ skip, without }: ListProps) {
       </Box>
       <ButtonBase component={Link} to={ROUTINES_PATH} sx={{ ...rowAction, minHeight: 52, gap: 1, justifyContent: "flex-start", textAlign: "left", fontWeight: 600 }}>
         <ListIcon fontSize="small" sx={{ color: "primary.main" }} />
-        All routines
+        Edit routines
         <ChevronIcon sx={{ ml: "auto", color: "text.secondary" }} />
       </ButtonBase>
     </Box>
